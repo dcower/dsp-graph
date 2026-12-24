@@ -1,4 +1,5 @@
 """Spatial and reverb Alchemist plugins (`ducked_stereo_delay`, `velvet_detune_stage`, `fdn_depth`)."""
+
 from __future__ import annotations
 
 from dsp_graph.builder import GraphBuilder
@@ -51,13 +52,30 @@ def build_ducked_stereo_delay() -> DspGraph:
     x = g.input()
     sc_ext = g.sidechain_input((2, 3), name="sc_in")
     bp = g.svf(g.svf(x, "hp2", hpf_hz, name="bp_hp"), "lp2", lpf_hz, name="bp_lp")
-    dly = g.frac_delay(bp, dl_ms, delay_r_ms=dr_ms, fb=fb, max_samples=32768, interp="linear", name="sdly")
+    dly = g.frac_delay(
+        bp, dl_ms, delay_r_ms=dr_ms, fb=fb, max_samples=32768, interp="linear", name="sdly"
+    )
     key = g.select(p_cond_ge(out_mode, 1.5, 1.0, 0.0), sc_ext, x, name="key_mux")
-    env = g.env_follower(key, mode="power", hop=32, att_ms=5.0, rel_ms=120.0, link_expr=1.0, smooth_alpha=0.125, name="kdet")
+    env = g.env_follower(
+        key,
+        mode="power",
+        hop=32,
+        att_ms=5.0,
+        rel_ms=120.0,
+        link_expr=1.0,
+        smooth_alpha=0.125,
+        name="kdet",
+    )
     g_duck = g.gain_curve(
         env,
         curve="soft_knee_comp",
-        attrs={"thr_db": duck_thr, "slope": 0.75, "max_gr_db": duck_db, "knee_db": 4.0, "cap_mode": "tanh"},
+        attrs={
+            "thr_db": duck_thr,
+            "slope": 0.75,
+            "max_gr_db": duck_db,
+            "knee_db": 4.0,
+            "cap_mode": "tanh",
+        },
         name="duck_gc",
     )
     ducked = g.mod_gain(dly, g_duck, name="duck_apply")
@@ -77,18 +95,33 @@ def build_velvet_detune_stage() -> DspGraph:
         category="bus",
     )
     f1 = b.param("sub_xover_hz", "Sub Mono Crossover (Hz)", 80.0, 300.0, 150.0, step=5.0)
-    sub_pct = b.param("sub_mono_pct", "Sub Mono Lock (%)", 0.0, 100.0, 100.0, step=1.0, unit_scale=0.01)
+    sub_pct = b.param(
+        "sub_mono_pct", "Sub Mono Lock (%)", 0.0, 100.0, 100.0, step=1.0, unit_scale=0.01
+    )
     t1 = b.param("side_trim_150_400_db", "150-400Hz Side Trim (dB)", -12.0, 6.0, 0.0, step=0.1)
     t2 = b.param("side_trim_400_1k_db", "400Hz-1kHz Side Trim (dB)", -12.0, 6.0, 0.0, step=0.1)
     t3 = b.param("side_trim_1k_2k5_db", "1k-2.5kHz Side Trim (dB)", -12.0, 6.0, 0.0, step=0.1)
     t4 = b.param("side_trim_2k5_6k_db", "2.5k-6kHz Side Trim (dB)", -12.0, 6.0, 0.0, step=0.1)
     t5 = b.param("side_trim_hi_6k_db", ">6kHz Side Trim (dB)", -12.0, 6.0, 0.0, step=0.1)
-    vel_pct = b.param("width_pct", "Velvet Quadrature Width (%)", 0.0, 60.0, 0.0, step=0.5, unit_scale=0.01)
-    mp_pct = b.param("detune_mix_pct", "Dual-Grain Detune Mix (%)", 0.0, 50.0, 0.0, step=0.5, unit_scale=0.01)
+    vel_pct = b.param(
+        "width_pct", "Velvet Quadrature Width (%)", 0.0, 60.0, 0.0, step=0.5, unit_scale=0.01
+    )
+    mp_pct = b.param(
+        "detune_mix_pct", "Dual-Grain Detune Mix (%)", 0.0, 50.0, 0.0, step=0.5, unit_scale=0.01
+    )
     mp_cents = b.param("detune_cents", "Dual-Grain Detune (+-cents)", 2.0, 18.0, 8.5, step=0.5)
     nar_db = b.param("narrow_widen_db", "Narrow Auto-Widen 400-2.5k (dB)", 0.0, 6.0, 0.0, step=0.1)
     wet_pct = b.param("wet_pct", "Wet Mix (%)", 0.0, 100.0, 100.0, step=1.0, unit_scale=0.01)
-    q_mode = b.param("quad_mode", "Quad Mode", 0.0, 1.0, 0.0, step=1.0, learnable=False, enum_labels=("Velvet+Quad", "Mono-Flat Pure Quad"))
+    q_mode = b.param(
+        "quad_mode",
+        "Quad Mode",
+        0.0,
+        1.0,
+        0.0,
+        step=1.0,
+        learnable=False,
+        enum_labels=("Velvet+Quad", "Mono-Flat Pure Quad"),
+    )
 
     wet = b.derive("wet", wet_pct * 0.01)
     dry = b.derive("dry", 1.0 - wet)
@@ -108,7 +141,9 @@ def build_velvet_detune_stage() -> DspGraph:
     em = b.env_follower(m_in, mode="power", hop=64, att_ms=180.0, rel_ms=180.0, init_val=1e-6)
     es = b.env_follower(s_in, mode="power", hop=64, att_ms=180.0, rel_ms=180.0, init_val=1e-6)
     nar_tgt = b.ratio_curve(em, es, curve="ms_db_ramp", attrs={"thr_db": -6.2, "span_db": 3.2})
-    nar_sm = b.env_follower(nar_tgt, mode="passthrough", hop=64, att_ms=120.0, rel_ms=120.0, init_val=0.0)
+    nar_sm = b.env_follower(
+        nar_tgt, mode="passthrough", hop=64, att_ms=120.0, rel_ms=120.0, init_val=0.0
+    )
     ng2 = b.gain_curve(nar_sm, curve="db_to_lin", attrs={"scale": nar_db})
     ng3 = b.gain_curve(nar_sm, curve="db_to_lin", attrs={"scale": nar_db * 0.65})
     b2_w = b.mod_gain(b2, ng2)
@@ -120,8 +155,20 @@ def build_velvet_detune_stage() -> DspGraph:
         m_out = b.svf(m_out, "ap2", fk, impl="bq", name=nm)
     c_out = b.from_ms(b.merge_ch(m_out, s_out, channels="ms"))
 
-    vq = b.quad_allpass(x, vg, pure_quad=q_mode, lo_hz=350.0, hi_hz=4800.0, hi_hz_pure=4500.0, name="vquad")
-    mp = b.dual_grain_detune(x, mg, mp_cents, lo_hz=380.0, hi_hz=4500.0, grain_ms=28.0, base_l_ms=11.0, base_r_ms=17.0, name="mpitch")
+    vq = b.quad_allpass(
+        x, vg, pure_quad=q_mode, lo_hz=350.0, hi_hz=4800.0, hi_hz_pure=4500.0, name="vquad"
+    )
+    mp = b.dual_grain_detune(
+        x,
+        mg,
+        mp_cents,
+        lo_hz=380.0,
+        hi_hz=4500.0,
+        grain_ms=28.0,
+        base_l_ms=11.0,
+        base_r_ms=17.0,
+        name="mpitch",
+    )
 
     return b.build(b.parallel_sum((c_out, vq, mp), (1.0, 1.0, 1.0)))
 

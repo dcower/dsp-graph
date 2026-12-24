@@ -1,4 +1,5 @@
 """Utility Alchemist plugins (`stem_trim_align`, `kick_bass_apf_pultec`)."""
+
 from __future__ import annotations
 
 from dsp_graph.builder import GraphBuilder
@@ -76,7 +77,9 @@ def build_kick_bass_apf_pultec() -> DspGraph:
     pb_db = b.param("pb_db", "Pultec Boost (dB)", 0.0, 6.0, 3.0, step=0.1)
     pc_db = b.param("pc_db", "Pultec Anti-Mud Notch @ 2.35x (dB)", 0.0, 6.0, 2.2, step=0.1)
     mf_db = b.param("mf_db", "Missing-Fund Blend (dB)", -30.0, -4.0, -13.0, step=0.5)
-    a2_w = b.param("harm_2f_weight", "2nd/3rd Harmonic Balance (2f Weight)", 0.0, 1.0, 0.70, step=0.05)
+    a2_w = b.param(
+        "harm_2f_weight", "2nd/3rd Harmonic Balance (2f Weight)", 0.0, 1.0, 0.70, step=0.05
+    )
     out_db = b.param("out_trim_db", "Output Trim (dB)", -6.0, 6.0, 0.0, step=0.1)
     wet_pct = b.param("wet_pct", "Wet Mix (%)", 0.0, 100.0, 100.0, step=1.0, unit_scale=0.01)
 
@@ -106,7 +109,9 @@ def build_kick_bass_apf_pultec() -> DspGraph:
         impl="bq",
         name="b_sub",
     )
-    sub_env = b.env_follower(b_sub, mode="power", hop=32, att_ms=8.0, rel_ms=60.0, init_val=1e-10, name="sub_env")
+    sub_env = b.env_follower(
+        b_sub, mode="power", hop=32, att_ms=8.0, rel_ms=60.0, init_val=1e-10, name="sub_env"
+    )
     raw_h = b.waveshaper(b_sub, "cheb_23", env_sig=sub_env, attrs={"a2_w": a2_w}, name="cheb")
     h_dc = b.dc_block(raw_h, 20.0, name="mf_dc")
     h_bp = b.svf(

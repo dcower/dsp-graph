@@ -1,16 +1,17 @@
 """Shared lowering contexts and default `BaseOpHandler` for `dsp_graph/ops/`."""
+
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Mapping, Sequence
+from typing import Any
+
+import torch
 
 from dsp_graph.core.expr_lower import eval_val_torch, val_to_eel
 from dsp_graph.core.graph import DspGraph, DspNode, Signal
 from dsp_graph.passes.eel_allocator import EelMemAllocator
 from dsp_graph.passes.lti_fusion import FusedLTIPlan
-
-if TYPE_CHECKING:
-    import torch
 
 
 @dataclass
@@ -52,15 +53,11 @@ class TorchLowerContext(OpContext):
     def eval_val(self, expr: Any, *, sr: float | None = None) -> torch.Tensor:
         sr_f = float(self.sr if sr is None else sr)
         eff_params = (
-            {**self.params, **self.param_overrides}
-            if self.param_overrides
-            else self.params
+            {**self.params, **self.param_overrides} if self.param_overrides else self.params
         )
         return eval_val_torch(expr, eff_params, self.derived, sr_f, self.device)
 
     def get_rfft(self, sig: Signal) -> torch.Tensor:
-        import torch
-
         key = (sig.node_id, sig.port)
         sp = self.rfft_cache.get(key)
         if sp is None:

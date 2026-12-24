@@ -1,4 +1,5 @@
 """PDC propagation analysis and EEL2 delay-matching ring emitters."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

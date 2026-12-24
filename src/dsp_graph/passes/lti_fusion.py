@@ -1,4 +1,5 @@
 """LTI FFT chain fusion and shared-`rfft` fan-out optimization pass."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -92,8 +93,7 @@ def fuse_lti_chains(graph: DspGraph, *, enabled: bool = True) -> FusedLTIPlan:
     shared_groups = {k: tuple(v) for k, v in by_src.items() if len(v) > 1}
     fused_rfft_count = len(by_src)
     fused_irfft_count = sum(
-        (len(nodes[0].outputs) if nodes[0].id in split_ids else 1)
-        for nodes in chains_mut.values()
+        (len(nodes[0].outputs) if nodes[0].id in split_ids else 1) for nodes in chains_mut.values()
     )
     return FusedLTIPlan(
         enabled=True,

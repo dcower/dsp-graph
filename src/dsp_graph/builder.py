@@ -1,4 +1,5 @@
 """Typed `GraphBuilder` facade composing `CoreGraphBuilder` and all op mixins."""
+
 from __future__ import annotations
 
 from dsp_graph.core.graph import CoreGraphBuilder

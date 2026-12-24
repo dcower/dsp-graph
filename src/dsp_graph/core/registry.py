@@ -1,8 +1,10 @@
 """Unified op-handler and plugin registries for `dsp_graph`."""
+
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Callable, Protocol, Sequence, runtime_checkable
+from typing import TYPE_CHECKING, Any, Protocol, runtime_checkable
 
 from dsp_graph.core.graph import DspGraph, DspNode
 

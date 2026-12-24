@@ -1,10 +1,11 @@
 """Quiet command-line interface for the modular `dsp_graph` compiler."""
+
 from __future__ import annotations
 
 import argparse
 from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from dsp_graph.backends.jsfx_compiler import (
     emit_jsfx,
@@ -15,19 +16,18 @@ from dsp_graph.core.registry import (
     PLUGIN_REGISTRY,
     build_all_plugins,
     build_plugin,
+    get_op_handler,
     list_ops,
     list_plugins,
 )
+from dsp_graph.ops.base import JsfxEmitContext
 from dsp_graph.passes.eel_allocator import (
     EelMemAllocator,
     lint_eel_case_collisions,
 )
 from dsp_graph.passes.env_batching import batch_parallel_env_followers
 from dsp_graph.passes.lti_fusion import fuse_lti_chains
-from dsp_graph.passes.pdc_align import analyze_pdc
-from dsp_graph.ops.base import JsfxEmitContext
-from dsp_graph.core.registry import get_op_handler
-from dsp_graph.passes.pdc_align import emit_bypass_ring
+from dsp_graph.passes.pdc_align import analyze_pdc, emit_bypass_ring
 
 
 def _default_jsfx_root() -> Path:
@@ -88,7 +88,9 @@ def _cmd_emit(args: argparse.Namespace) -> int:
 
     if args.check:
         if drift:
-            print(f"EMIT CHECK FAIL: {len(drift)}/{len(targets)} drifted -> {', '.join(drift[:12])}")
+            print(
+                f"EMIT CHECK FAIL: {len(drift)}/{len(targets)} drifted -> {', '.join(drift[:12])}"
+            )
             return 1
         print(f"EMIT CHECK OK: {len(targets)}/{len(targets)} match {root}")
         return 0
@@ -123,14 +125,18 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
     pdc_plan = analyze_pdc(g)
     top_ops = ", ".join(f"{k}:{v}" for k, v in op_hist.most_common(8))
     print(f"PLUGIN: {g.name} | domain={entry.domain} | js_path={g.js_path}")
-    print(f"  sliders={len(g.params)} pdc={g.pdc_samples} dyn_pdc={pdc_plan.has_dynamic_pdc} sc={g.has_sidechain}")
+    print(
+        f"  sliders={len(g.params)} pdc={g.pdc_samples} dyn_pdc={pdc_plan.has_dynamic_pdc} sc={g.has_sidechain}"
+    )
     print(f"  nodes={len(g.nodes)} mem_words={mem_words}")
     print(f"  lti_fusion: raw={lti.raw_lti_nodes} -> fused_rfft={lti.fused_rfft_count}")
     print(f"  env_batch : raw={env.raw_env_nodes} -> launches={env.batched_launches}")
     print(f"  ops ({len(op_hist)}): {top_ops}")
     if args.verbose:
         for p in g.params:
-            print(f"    slider{p.idx}: {p.key} [{p.lo}, {p.hi}] def={p.default} learn={p.learnable}")
+            print(
+                f"    slider{p.idx}: {p.key} [{p.lo}, {p.hi}] def={p.default} learn={p.learnable}"
+            )
     return 0
 
 
@@ -176,7 +182,9 @@ def _cmd_audit(args: argparse.Namespace) -> int:
     unreg_ops = sorted(used_ops - set(OP_REGISTRY))
     dead_ops = sorted(set(list_ops()) - used_ops)
     status = "OK" if (not errors and not unreg_ops) else "FAIL"
-    print(f"AUDIT {status}: plugins={len(graphs)} ops_used={len(used_ops)}/{len(OP_REGISTRY)} collisions={collisions_total} errors={len(errors)}")
+    print(
+        f"AUDIT {status}: plugins={len(graphs)} ops_used={len(used_ops)}/{len(OP_REGISTRY)} collisions={collisions_total} errors={len(errors)}"
+    )
     if dead_ops:
         print(f"  unused_ops ({len(dead_ops)}): {', '.join(dead_ops)}")
     for err in errors[:10]:
@@ -187,7 +195,9 @@ def _cmd_audit(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="dsp-graph", description="Dual-backend DSP DAG compiler CLI")
+    parser = argparse.ArgumentParser(
+        prog="dsp-graph", description="Dual-backend DSP DAG compiler CLI"
+    )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_list = sub.add_parser("list", help="List registered plugins")
@@ -199,7 +209,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_emit.add_argument("names", nargs="*", help="Plugin name(s) to emit")
     p_emit.add_argument("--all", action="store_true", help="Emit all registered plugins")
     p_emit.add_argument("--out-dir", default=None, help="Root jsfx output dir (default: jsfx)")
-    p_emit.add_argument("--check", action="store_true", help="Verify disk matches emitted bytes without writing")
+    p_emit.add_argument(
+        "--check", action="store_true", help="Verify disk matches emitted bytes without writing"
+    )
     p_emit.add_argument("--verbose", action="store_true", help="Print written paths")
     p_emit.set_defaults(func=_cmd_emit)
 

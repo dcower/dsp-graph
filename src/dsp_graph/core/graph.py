@@ -1,11 +1,13 @@
 """Immutable DAG IR (`Signal`, `DspNode`, `DspGraph`) and op-agnostic `CoreGraphBuilder`."""
+
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any
 
-from dsp_graph.core.params import Param, Val, _as_val, p_param, p_ref
 from dsp_graph._core_helpers.dsp_plugin_spec import DspPluginSpec
+from dsp_graph.core.params import Param, Val, _as_val, p_param, p_ref
 
 VALID_CHANNELS = frozenset(
     {"mono", "stereo", "ms", "ctrl_mono", "ctrl_stereo", "spec_stereo", "spec_ctrl"}
@@ -88,7 +90,9 @@ class DspGraph:
                     )
             node_map[n.id] = n
         if self.output.node_id not in node_map:
-            raise ValueError(f"DspGraph({self.name}): output references unknown node {self.output.node_id!r}")
+            raise ValueError(
+                f"DspGraph({self.name}): output references unknown node {self.output.node_id!r}"
+            )
 
     def param_map(self) -> dict[str, Param]:
         return {p.key: p for p in self.params}

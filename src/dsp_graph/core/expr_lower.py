@@ -1,21 +1,21 @@
 """Dual-backend lowering for `Val` scalar expression trees (PyTorch & EEL2)."""
+
 from __future__ import annotations
 
 import math
-from typing import TYPE_CHECKING, Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
+import torch
+
+from dsp_graph._core_helpers.diff_ar_ops import fast_tanh
 from dsp_graph.core.params import Val
-
-if TYPE_CHECKING:
-    import torch
 
 _SCALAR_CACHE: dict[tuple[str, float], Any] = {}
 
 
 def scalar_t(v: float, device: torch.device) -> torch.Tensor:
     """Return a float32 scalar tensor on `device` (cached on non-CPU devices)."""
-    import torch
-
     fv = float(v)
     if device.type == "cpu":
         return torch.tensor(fv, dtype=torch.float32, device=device)
@@ -61,8 +61,6 @@ def eval_val_torch(
     device: torch.device,
 ) -> torch.Tensor:
     """Lower a `Val` expression tree to a differentiable PyTorch tensor."""
-    import torch
-
     if isinstance(v, (int, float)):
         return scalar_t(float(v), device)
     if not isinstance(v, Val):
@@ -77,13 +75,21 @@ def eval_val_torch(
     if op == "neg":
         return -eval_val_torch(v.args[0], params, derived, sr, device)
     if op == "add":
-        return eval_val_torch(v.args[0], params, derived, sr, device) + eval_val_torch(v.args[1], params, derived, sr, device)
+        return eval_val_torch(v.args[0], params, derived, sr, device) + eval_val_torch(
+            v.args[1], params, derived, sr, device
+        )
     if op == "sub":
-        return eval_val_torch(v.args[0], params, derived, sr, device) - eval_val_torch(v.args[1], params, derived, sr, device)
+        return eval_val_torch(v.args[0], params, derived, sr, device) - eval_val_torch(
+            v.args[1], params, derived, sr, device
+        )
     if op == "mul":
-        return eval_val_torch(v.args[0], params, derived, sr, device) * eval_val_torch(v.args[1], params, derived, sr, device)
+        return eval_val_torch(v.args[0], params, derived, sr, device) * eval_val_torch(
+            v.args[1], params, derived, sr, device
+        )
     if op == "div":
-        return eval_val_torch(v.args[0], params, derived, sr, device) / eval_val_torch(v.args[1], params, derived, sr, device)
+        return eval_val_torch(v.args[0], params, derived, sr, device) / eval_val_torch(
+            v.args[1], params, derived, sr, device
+        )
     if op == "pow10":
         return torch.pow(10.0, eval_val_torch(v.args[0], params, derived, sr, device))
     if op == "clamp":
@@ -112,8 +118,6 @@ def eval_val_torch(
         r = torch.clamp(eval_val_torch(v.args[0], params, derived, sr, device), min=1.0)
         return 1.0 - 1.0 / r
     if op == "fast_tanh":
-        from dsp_graph._core_helpers.diff_ar_ops import fast_tanh
-
         return fast_tanh(eval_val_torch(v.args[0], params, derived, sr, device))
     if op == "cond_lt":
         x = eval_val_torch(v.args[0], params, derived, sr, device)
@@ -142,7 +146,9 @@ def eval_val_torch(
     if op == "abs":
         return torch.abs(eval_val_torch(v.args[0], params, derived, sr, device))
     if op == "sqrt":
-        return torch.sqrt(torch.clamp(eval_val_torch(v.args[0], params, derived, sr, device), min=0.0))
+        return torch.sqrt(
+            torch.clamp(eval_val_torch(v.args[0], params, derived, sr, device), min=0.0)
+        )
     if op == "pow":
         return torch.pow(
             torch.clamp(eval_val_torch(v.args[0], params, derived, sr, device), min=1e-12),
@@ -184,9 +190,13 @@ def val_to_eel(v: Any, param_sliders: Mapping[str, int]) -> str:
         x, lo, hi = (val_to_eel(a, param_sliders) for a in v.args)
         return f"max({lo}, min({hi}, {x}))"
     if op == "max":
-        return f"max({val_to_eel(v.args[0], param_sliders)}, {val_to_eel(v.args[1], param_sliders)})"
+        return (
+            f"max({val_to_eel(v.args[0], param_sliders)}, {val_to_eel(v.args[1], param_sliders)})"
+        )
     if op == "min":
-        return f"min({val_to_eel(v.args[0], param_sliders)}, {val_to_eel(v.args[1], param_sliders)})"
+        return (
+            f"min({val_to_eel(v.args[0], param_sliders)}, {val_to_eel(v.args[1], param_sliders)})"
+        )
     if op == "tau_alpha":
         ms = val_to_eel(v.args[0], param_sliders)
         hop = fmt_num(float(v.args[1]))

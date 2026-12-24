@@ -1,12 +1,15 @@
 """Zero-switch PyTorch/MPS compiler backend for `DspGraph`."""
+
 from __future__ import annotations
 
-from typing import Any, Mapping, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import torch
 
 from dsp_graph._core_helpers.bounded_param import BoundedParamModule
 from dsp_graph._core_helpers.diff_ar_ops import next_fft_size
+from dsp_graph._core_helpers.dsp_plugin_spec import DspPluginSpec
 from dsp_graph.core.expr_lower import eval_val_torch
 from dsp_graph.core.graph import DspGraph, DspNode
 from dsp_graph.core.registry import get_op_handler
@@ -16,7 +19,6 @@ from dsp_graph.passes.env_batching import (
     batch_parallel_env_followers,
 )
 from dsp_graph.passes.lti_fusion import FusedLTIPlan, fuse_lti_chains
-from dsp_graph._core_helpers.dsp_plugin_spec import DspPluginSpec
 
 
 class CompiledDspModule(BoundedParamModule):
@@ -32,7 +34,8 @@ class CompiledDspModule(BoundedParamModule):
         batch_env: bool = True,
         fft_pad: int = 2048,
         ar_backend: str = "auto",
-        rail_overrides: Mapping[str, tuple[float, float] | tuple[float, float, float]] | None = None,
+        rail_overrides: Mapping[str, tuple[float, float] | tuple[float, float, float]]
+        | None = None,
         fixed_params: Mapping[str, float] | None = None,
         u_eps: float | None = None,
         use_oversampling: bool = True,
@@ -63,7 +66,9 @@ class CompiledDspModule(BoundedParamModule):
             raise KeyError(f"{graph.name}: unknown rail_overrides key(s): {unknown_ov}")
         overlap = sorted(set(fp_map) & set(ov_map))
         if overlap:
-            raise ValueError(f"{graph.name}: keys in both fixed_params and rail_overrides: {overlap}")
+            raise ValueError(
+                f"{graph.name}: keys in both fixed_params and rail_overrides: {overlap}"
+            )
         self._fixed_params: dict[str, float] = fp_map
         active_rails: list[tuple[str, float, float, float]] = []
         tol = 1e-6
@@ -79,7 +84,9 @@ class CompiledDspModule(BoundedParamModule):
                 elif len(ov) == 3:
                     o_lo, o_hi, o_init = float(ov[0]), float(ov[1]), float(ov[2])
                 else:
-                    raise ValueError(f"{graph.name}: rail_overrides[{key!r}] must have len 2 or 3, got {ov!r}")
+                    raise ValueError(
+                        f"{graph.name}: rail_overrides[{key!r}] must have len 2 or 3, got {ov!r}"
+                    )
                 if o_lo > o_hi:
                     raise ValueError(f"{graph.name}: rail_overrides[{key!r}] lo={o_lo} > hi={o_hi}")
                 if o_lo < float(p.lo) - tol or o_hi > float(p.hi) + tol:
@@ -112,7 +119,12 @@ class CompiledDspModule(BoundedParamModule):
         if param_overrides:
             for k, raw_v in param_overrides.items():
                 t = torch.as_tensor(raw_v, dtype=torch.float32, device=device)
-                if b_sz is not None and s_sz is not None and t.ndim == 2 and tuple(t.shape) == (b_sz, s_sz):
+                if (
+                    b_sz is not None
+                    and s_sz is not None
+                    and t.ndim == 2
+                    and tuple(t.shape) == (b_sz, s_sz)
+                ):
                     t = t.reshape(b_sz * s_sz, 1, 1)
                 elif flat_bs is not None and t.ndim == 1:
                     if t.shape[0] not in (1, flat_bs):
@@ -184,11 +196,7 @@ class CompiledDspModule(BoundedParamModule):
         bs, _c, n_samps = x3.shape
         dev = x3.device
         params = self._assemble_params(dev, param_overrides, flat_bs=int(bs), b_sz=b_sz, s_sz=s_sz)
-        ov_tensors = (
-            {k: params[k] for k in param_overrides}
-            if param_overrides
-            else None
-        )
+        ov_tensors = {k: params[k] for k in param_overrides} if param_overrides else None
         derived = self._compute_derived(params, dev)
         ctx = TorchLowerContext(
             graph=self.graph,
@@ -242,7 +250,9 @@ class CompiledDspModule(BoundedParamModule):
     def to_sliders(self) -> list[float]:
         with torch.no_grad():
             params = self._assemble_params(self.lo.device)
-            kw = {param.key: round(float(params[param.key].item()), 4) for param in self.graph.params}
+            kw = {
+                param.key: round(float(params[param.key].item()), 4) for param in self.graph.params
+            }
             return self.spec.pack_sliders(**kw)
 
     def to_recipe_op(self, track: int = 0, custom_name: str | None = None) -> dict[str, Any]:

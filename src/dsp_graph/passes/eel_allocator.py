@@ -1,4 +1,5 @@
 """Unified EEL2 static memory allocator and case-insensitive identifier linter."""
+
 from __future__ import annotations
 
 import re
@@ -37,8 +38,7 @@ class EelMemAllocator:
         return int(self.cursor)
 
     def sync(self, min_cursor: int) -> None:
-        if int(min_cursor) > self.cursor:
-            self.cursor = int(min_cursor)
+        self.cursor = max(self.cursor, int(min_cursor))
 
     def alloc(self, size: int, *, align: int = 4, avoid_64k_cross: bool = True) -> int:
         """Allocate `size` contiguous words, avoiding 64K bank crossings by default."""
@@ -70,12 +70,13 @@ class EelMemAllocator:
     def emit_init_lines(self, *, force_memset: bool = False) -> list[str]:
         """Emit `@init` `memset` and ring base/index pointer assignments."""
         out: list[str] = []
-        if self.rings or self.cursor > 0 or force_memset:
-            if self.cursor > 0:
-                out.append(f"memset(0, 0.0, {self.cursor});")
+        if (self.rings or self.cursor > 0 or force_memset) and self.cursor > 0:
+            out.append(f"memset(0, 0.0, {self.cursor});")
         for r in self.rings:
             if r.stereo:
-                out.append(f"{r.name}_l = {r.base}; {r.name}_r = {r.base + r.size}; {r.name}_i = 0;")
+                out.append(
+                    f"{r.name}_l = {r.base}; {r.name}_r = {r.base + r.size}; {r.name}_i = 0;"
+                )
             else:
                 out.append(f"{r.name}_l = {r.base}; {r.name}_i = 0;")
         return out

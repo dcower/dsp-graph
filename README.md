@@ -2,7 +2,7 @@
 
 **Write audio DSP once in Python. Compile to differentiable PyTorch/MPS and real-time REAPER JSFX.**
 
-`dsp-graph` is a compact, modular dual-backend DSP DAG compiler (`38` registered primitives, `30` production studio plugins, `43` core modules all `<= 450 LOC`). Every plugin is defined **once** as a typed signal graph and lowered to:
+`dsp-graph` is a compact, modular dual-backend DSP DAG compiler (`38` registered primitives, `30` production studio plugins, `44` core modules all `<= 650 LOC`). Every plugin is defined **once** as a typed signal graph and lowered to:
 
 1. **Differentiable PyTorch (`cpu` / Apple `mps`)** — fused LTI FFT chains, batched envelope followers, Clarke-adjoint AR envelopes, ADAA1 / 2x-4x oversampling, and bounded-interior learnable parameters.
 2. **Zero-switch REAPER JSFX (EEL2)** — deterministic memory allocation, automatic branch PDC alignment, and strict EEL2 case-collision linting.

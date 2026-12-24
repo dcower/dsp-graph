@@ -1,4 +1,5 @@
 """Saturation and harmonic excitement Alchemist plugins."""
+
 from __future__ import annotations
 
 from dsp_graph.builder import GraphBuilder
@@ -53,7 +54,9 @@ def build_console_bus_sat() -> DspGraph:
     g = GraphBuilder(
         "console_bus_sat",
         desc="AlchemistGen 2x/4x-OS Console Bus Saturator + Peak Micro-Clipper + HF Silk",
-        comments=("2x/4x HIIR oversampled console bus saturator, micro-clipper, and HF silk (pdc=4 @2x, 5 @4x).",),
+        comments=(
+            "2x/4x HIIR oversampled console bus saturator, micro-clipper, and HF silk (pdc=4 @2x, 5 @4x).",
+        ),
         category="bus",
         u_eps=0.0005,
     )
@@ -92,7 +95,10 @@ def build_console_bus_sat() -> DspGraph:
     wet = g.derive("wet", wet_pct * 0.01)
     dry = g.derive("dry", p_const(1.0) - wet)
 
-    sat_drv = g.derive("sat_drv", p_select3(topo, 0.65 + 1.75 * sat_amt, 0.75 + 2.35 * sat_amt, 0.80 + 2.60 * sat_amt))
+    sat_drv = g.derive(
+        "sat_drv",
+        p_select3(topo, 0.65 + 1.75 * sat_amt, 0.75 + 2.35 * sat_amt, 0.80 + 2.60 * sat_amt),
+    )
     sat_bias = g.derive("sat_bias", p_select3(topo, 0.11 * sat_amt, 0.30 * sat_amt, 0.07 * sat_amt))
     iron_db = g.derive("iron_db", p_select3(topo, 0.0, 1.8 * sat_amt, 0.9 * sat_amt) * wet)
     iron_de_db = g.derive("iron_de_db", -0.92 * iron_db)
@@ -125,13 +131,22 @@ def build_console_bus_sat() -> DspGraph:
         zo = sg.gain(zc, out_trim, name="trim")
         return sg.parallel_sum((z, zo), (dry, wet), name="os_mix")
 
-    y_os = g.oversample(x_pre, factor=4, sub_fn=_os_nl, mode_kind="2x_or_4x", mode_expr=os_mode, name="os")
+    y_os = g.oversample(
+        x_pre, factor=4, sub_fn=_os_nl, mode_kind="2x_or_4x", mode_expr=os_mode, name="os"
+    )
     y_de = g.svf(y_os, "ls", iron_fc, gain_db=iron_de_db, name="de_iron")
     y_dc = g.dc_block(y_de, fc_hz=18.0, blend=dc_blend, name="dc")
 
     hf_det = g.svf(y_dc, "hp2", 6500.0, impl="bq", name="hf_det")
-    hf_env = g.env_follower(hf_det, mode="max_abs", hop=32, att_ms=3.0, rel_ms=45.0, link_expr=1.0, name="hf_env")
-    dyn_k = g.gain_curve(hf_env, curve="linear_ramp", attrs={"offset": -0.05, "scale": 4.0, "lo": 0.0, "hi": 1.0}, name="dyn_k")
+    hf_env = g.env_follower(
+        hf_det, mode="max_abs", hop=32, att_ms=3.0, rel_ms=45.0, link_expr=1.0, name="hf_env"
+    )
+    dyn_k = g.gain_curve(
+        hf_env,
+        curve="linear_ramp",
+        attrs={"offset": -0.05, "scale": 4.0, "lo": 0.0, "hi": 1.0},
+        name="dyn_k",
+    )
     sb = g.svf(y_dc, "hs", silk_fc, gain_db=silk_base_db, name="silk_b")
     sd = g.svf(y_dc, "hs", silk_fc, gain_db=silk_dyn_db, name="silk_d")
     return g.build(g.crossfade(sb, sd, dyn_k, name="silk_mix"))
@@ -147,7 +162,9 @@ def build_band_loudness_shaper() -> DspGraph:
     g = GraphBuilder(
         "band_loudness_shaper",
         desc="AlchemistGen 3-Band LR4 4x-OS Cubic/Quartic Loudness Waveshaper",
-        comments=("3-band LR4+AP2 4x/1x oversampled cubic/quartic loudness waveshaper (pdc=5 @4x, 0 @1x).",),
+        comments=(
+            "3-band LR4+AP2 4x/1x oversampled cubic/quartic loudness waveshaper (pdc=5 @4x, 0 @1x).",
+        ),
         category="bus",
         u_eps=0.0005,
     )
@@ -199,12 +216,29 @@ def build_band_loudness_shaper() -> DspGraph:
 
     def _os_3band(sg: GraphBuilder, z):
         lo, mid, hi = sg.lr4_split(z, (fc_lo, fc_hi_s), name="xo")
-        y_lo = sg.waveshaper(lo, "loudness_shaper_poly", attrs={"curve": curve, "eff": eff_lo, "clip_0db": clip_0db}, name="i_lo")
-        y_md = sg.waveshaper(mid, "loudness_shaper_poly", attrs={"curve": curve, "eff": eff_mid, "clip_0db": clip_0db}, name="i_md")
-        y_hi = sg.waveshaper(hi, "loudness_shaper_poly", attrs={"curve": curve, "eff": eff_hi, "clip_0db": clip_0db}, name="i_hi")
+        y_lo = sg.waveshaper(
+            lo,
+            "loudness_shaper_poly",
+            attrs={"curve": curve, "eff": eff_lo, "clip_0db": clip_0db},
+            name="i_lo",
+        )
+        y_md = sg.waveshaper(
+            mid,
+            "loudness_shaper_poly",
+            attrs={"curve": curve, "eff": eff_mid, "clip_0db": clip_0db},
+            name="i_md",
+        )
+        y_hi = sg.waveshaper(
+            hi,
+            "loudness_shaper_poly",
+            attrs={"curve": curve, "eff": eff_hi, "clip_0db": clip_0db},
+            name="i_hi",
+        )
         return sg.parallel_sum((y_lo, y_md, y_hi), (1.0, 1.0, 1.0), name="sum")
 
-    y_os = g.oversample(xd, factor=4, sub_fn=_os_3band, mode_kind="4x_or_1x", mode_expr=os_mode, name="os")
+    y_os = g.oversample(
+        xd, factor=4, sub_fn=_os_3band, mode_kind="4x_or_1x", mode_expr=os_mode, name="os"
+    )
     return g.build(g.gain(y_os, out_trim, name="trim"))
 
 
@@ -220,16 +254,35 @@ def build_ms_tube_side_sculpt() -> DspGraph:
         desc="Alchemist 4x-OS M/S Tube Sculptor + Side Fizz De-Esser & >6k Cohesion Focuser",
         category="master",
     )
-    mid_pct = b.param("mid_triode_pct", "Mid Triode Drive (%)", 0.0, 100.0, 24.0, step=1.0, unit_scale=0.01)
-    bias_pct = b.param("mid_even_bias_pct", "Mid Even Bias (%)", 0.0, 100.0, 42.0, step=1.0, unit_scale=0.01)
-    side_pct = b.param("side_pentode_pct", "Side Pentode Air (%)", 0.0, 100.0, 18.0, step=1.0, unit_scale=0.01)
-    de_thr = b.param("side_deess_thresh_db", "Side 2.5-6k De-Ess Thresh (dB)", -36.0, -6.0, -18.0, step=0.5)
+    mid_pct = b.param(
+        "mid_triode_pct", "Mid Triode Drive (%)", 0.0, 100.0, 24.0, step=1.0, unit_scale=0.01
+    )
+    bias_pct = b.param(
+        "mid_even_bias_pct", "Mid Even Bias (%)", 0.0, 100.0, 42.0, step=1.0, unit_scale=0.01
+    )
+    side_pct = b.param(
+        "side_pentode_pct", "Side Pentode Air (%)", 0.0, 100.0, 18.0, step=1.0, unit_scale=0.01
+    )
+    de_thr = b.param(
+        "side_deess_thresh_db", "Side 2.5-6k De-Ess Thresh (dB)", -36.0, -6.0, -18.0, step=0.5
+    )
     de_cut = b.param("side_deess_cut_db", "Side De-Ess Max Cut (dB)", 0.0, 6.0, 2.0, step=0.1)
     coh_tgt = b.param("cohesion_corr", ">6k Side Cohesion Target Corr", 0.20, 0.85, 0.45, step=0.01)
     coh_tuck = b.param("max_side_tuck_db", ">6k Max Side Tuck (dB)", 0.0, 10.0, 4.0, step=0.1)
-    clip_db = b.param("soft_clip_ceil_db", "Soft-Clip Ceiling (dBFS, +6=Off)", -6.0, 6.0, 6.0, step=0.1)
+    clip_db = b.param(
+        "soft_clip_ceil_db", "Soft-Clip Ceiling (dBFS, +6=Off)", -6.0, 6.0, 6.0, step=0.1
+    )
     wet_pct = b.param("wet_pct", "Wet Mix (%)", 0.0, 100.0, 100.0, step=1.0, unit_scale=0.01)
-    os_mode = b.param("os_mode", "Oversampling Mode", 0.0, 1.0, 0.0, step=1.0, learnable=False, enum_labels=("4x OS (HQ)", "1x OS (Fast Screen)"))
+    os_mode = b.param(
+        "os_mode",
+        "Oversampling Mode",
+        0.0,
+        1.0,
+        0.0,
+        step=1.0,
+        learnable=False,
+        enum_labels=("4x OS (HQ)", "1x OS (Fast Screen)"),
+    )
 
     md = b.derive("mid_drv", mid_pct * 0.01)
     mb = b.derive("mid_bias", bias_pct * 0.01)
@@ -249,18 +302,47 @@ def build_ms_tube_side_sculpt() -> DspGraph:
     m_x, s_x = b.split_ch(b.to_ms(x))
 
     s_bp = b.svf(s_x, "bp", 3873.0, q=1.1, impl="bq", name="de_bp")
-    de_env = b.env_follower(s_bp, mode="abs", hop=32, att_ms=2.0, rel_ms=35.0, pool="max", init_val=0.0, name="de_env")
-    de_k = b.gain(b.gain_curve(de_env, curve="deess_ratio", attrs={"thr_db": de_thr, "max_cut_db": de_cut, "ratio_k": 0.85}), wet, name="de_k")
+    de_env = b.env_follower(
+        s_bp, mode="abs", hop=32, att_ms=2.0, rel_ms=35.0, pool="max", init_val=0.0, name="de_env"
+    )
+    de_k = b.gain(
+        b.gain_curve(
+            de_env,
+            curve="deess_ratio",
+            attrs={"thr_db": de_thr, "max_cut_db": de_cut, "ratio_k": 0.85},
+        ),
+        wet,
+        name="de_k",
+    )
     s_de = b.parallel_sum((s_x, b.mod_gain(s_bp, de_k)), (1.0, -1.0), name="s_deess")
 
     hi_lr = b.svf(x, "hp2", 6000.0, impl="bq", name="hi_det")
     hm, hs = b.split_ch(b.to_ms(hi_lr))
     hi_em = b.env_follower(hm, mode="power", hop=64, att_ms=120.0, rel_ms=120.0, init_val=1e-10)
     hi_es = b.env_follower(hs, mode="power", hop=64, att_ms=120.0, rel_ms=120.0, init_val=1e-10)
-    g_req = b.ratio_curve(hi_em, hi_es, curve="corr_guard", attrs={"min_corr": coh_tgt, "min_gain": coh_gmin, "min_corr_eps": 0.0})
-    coh_sm = b.env_follower(g_req, mode="passthrough", hop=64, att_ms=25.0, rel_ms=120.0, direction=-1, pool="min", init_val=1.0, name="coh_sm")
-    coh_al = b.gain_curve(coh_sm, curve="coh_alpha", attrs={"g_min": coh_gmin, "wet": wet}, name="coh_alpha")
-    s_hs = b.svf(s_de, "hs", 5800.0, q=0.7071067811865476, gain_db=-p_max(coh_tuck, 0.1), name="coh_hs")
+    g_req = b.ratio_curve(
+        hi_em,
+        hi_es,
+        curve="corr_guard",
+        attrs={"min_corr": coh_tgt, "min_gain": coh_gmin, "min_corr_eps": 0.0},
+    )
+    coh_sm = b.env_follower(
+        g_req,
+        mode="passthrough",
+        hop=64,
+        att_ms=25.0,
+        rel_ms=120.0,
+        direction=-1,
+        pool="min",
+        init_val=1.0,
+        name="coh_sm",
+    )
+    coh_al = b.gain_curve(
+        coh_sm, curve="coh_alpha", attrs={"g_min": coh_gmin, "wet": wet}, name="coh_alpha"
+    )
+    s_hs = b.svf(
+        s_de, "hs", 5800.0, q=0.7071067811865476, gain_db=-p_max(coh_tuck, 0.1), name="coh_hs"
+    )
     s_coh = b.crossfade(s_de, s_hs, coh_al, name="s_coh")
 
     m_pre = b.svf(m_x, "ls", 140.0, q=0.7071067811865476, gain_db=iron_db, name="pre_ls")
@@ -268,17 +350,37 @@ def build_ms_tube_side_sculpt() -> DspGraph:
 
     def _ms_nl_sub(sb: GraphBuilder, ms_in):
         mo, so = sb.split_ch(ms_in)
-        ym = sb.waveshaper(mo, "triode_tube", attrs={"drive": g_m, "bias": b2_m, "k_even": k_even_m, "blend": md}, name="triode")
+        ym = sb.waveshaper(
+            mo,
+            "triode_tube",
+            attrs={"drive": g_m, "bias": b2_m, "k_even": k_even_m, "blend": md},
+            name="triode",
+        )
         s_hi = sb.svf(so, "hp1", 220.0, name="s_hp1")
         s_lo = sb.parallel_sum((so, s_hi), (1.0, -1.0), name="s_lo")
-        ys_hi = sb.waveshaper(s_hi, "pentode_atan", attrs={"drive": g_s, "blend": sa}, name="pentode")
+        ys_hi = sb.waveshaper(
+            s_hi, "pentode_atan", attrs={"drive": g_s, "blend": sa}, name="pentode"
+        )
         ys = sb.parallel_sum((s_lo, ys_hi), (1.0, 1.0), name="ys")
         lr_p = sb.from_ms(sb.merge_ch(ym, ys, channels="ms"))
-        lr_c = sb.waveshaper(lr_p, "soft_knee_clip", attrs={"ceil": clip_thr, "knee_ratio": 0.70, "blend": clip_on}, name="clip")
+        lr_c = sb.waveshaper(
+            lr_p,
+            "soft_knee_clip",
+            attrs={"ceil": clip_thr, "knee_ratio": 0.70, "blend": clip_on},
+            name="clip",
+        )
         lr_in = sb.from_ms(ms_in)
         return sb.to_ms(sb.parallel_sum((lr_in, lr_c), (dry, wet), name="ms_wet"), name="ms_out")
 
-    ms_os = b.oversample(ms_pre, factor=4, mode_kind="4x_or_1x", mode_expr=os_mode, ms_pair=True, sub_fn=_ms_nl_sub, name="os4")
+    ms_os = b.oversample(
+        ms_pre,
+        factor=4,
+        mode_kind="4x_or_1x",
+        mode_expr=os_mode,
+        ms_pair=True,
+        sub_fn=_ms_nl_sub,
+        name="os4",
+    )
     om, os_ = b.split_ch(ms_os)
     om_de = b.svf(om, "ls", 140.0, q=0.7071067811865476, gain_db=-0.92 * iron_db, name="de_ls")
     om_dc = b.dc_block(om_de, 18.0, blend=p_cond_gt(md, 0.001, 1.0, 0.0), name="dc_m")

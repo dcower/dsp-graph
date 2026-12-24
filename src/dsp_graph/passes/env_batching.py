@@ -1,4 +1,5 @@
 """Parallel envelope-follower batching optimization pass."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field

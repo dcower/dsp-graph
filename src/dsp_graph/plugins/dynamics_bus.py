@@ -1,4 +1,5 @@
 """Bus dynamics Alchemist plugins."""
+
 from __future__ import annotations
 
 from dsp_graph.builder import GraphBuilder
@@ -29,7 +30,9 @@ def build_vca_glue_clip() -> DspGraph:
         u_eps=0.001,
     )
     sc_hpf = g.param("sc_hpf_hz", "Sidechain HPF (Hz)", 60.0, 180.0, 100.0, step=1.0)
-    thr_db = g.param("thresh_db", "VCA Threshold (dB)", -28.0, -6.0, -6.0, step=0.1, torch_init=-18.0)
+    thr_db = g.param(
+        "thresh_db", "VCA Threshold (dB)", -28.0, -6.0, -6.0, step=0.1, torch_init=-18.0
+    )
     ratio = g.param("ratio", "VCA Ratio (:1)", 1.0, 8.0, 1.0, step=0.05)
     att_ms = g.param("att_ms", "VCA Attack (ms)", 2.0, 35.0, 15.0, step=0.5)
     rel_ms = g.param("rel_ms", "VCA Release (ms)", 30.0, 180.0, 80.0, step=1.0)
@@ -49,11 +52,18 @@ def build_vca_glue_clip() -> DspGraph:
     clip_ceil = g.derive("clip_ceil", p_db_to_lin(ceil_db))
     clip_blend = g.derive("clip_blend", p_clamp((0.50 - ceil_db) * (1.0 / 0.15), 0.0, 1.0))
     dc_blend = g.derive("dc_blend", p_clamp((sat_amt - 0.005) * (1.0 / 0.02), 0.0, 1.0))
-    g.bypass_when("d_vca_slope <= 0.0001", "d_par_mix <= 0.0001", "d_sat_amt <= 0.0001", "d_clip_blend <= 0.0001")
+    g.bypass_when(
+        "d_vca_slope <= 0.0001",
+        "d_par_mix <= 0.0001",
+        "d_sat_amt <= 0.0001",
+        "d_clip_blend <= 0.0001",
+    )
 
     x = g.input()
     sc = g.svf(x, "hp2", sc_hpf, impl="bq", name="sc_hp")
-    vca_env = g.env_follower(sc, mode="power", hop=32, att_ms=att_ms, rel_ms=rel_ms, link_expr=st_link, name="vca_det")
+    vca_env = g.env_follower(
+        sc, mode="power", hop=32, att_ms=att_ms, rel_ms=rel_ms, link_expr=st_link, name="vca_det"
+    )
     vca_g = g.gain_curve(
         vca_env,
         curve="soft_knee_comp",
@@ -61,21 +71,39 @@ def build_vca_glue_clip() -> DspGraph:
         name="vca_gc",
     )
     y_vca = g.mod_gain(x, vca_g, name="vca_out")
-    ny_bp = g.svf(g.svf(x, "hp2", 140.0, impl="bq", name="ny_hp"), "lp2", 4000.0, impl="bq", name="ny_lp")
-    ny_env = g.env_follower(ny_bp, mode="power", hop=32, att_ms=5.0, rel_ms=65.0, link_expr=st_link, name="ny_det")
+    ny_bp = g.svf(
+        g.svf(x, "hp2", 140.0, impl="bq", name="ny_hp"), "lp2", 4000.0, impl="bq", name="ny_lp"
+    )
+    ny_env = g.env_follower(
+        ny_bp, mode="power", hop=32, att_ms=5.0, rel_ms=65.0, link_expr=st_link, name="ny_det"
+    )
     ny_g = g.gain_curve(
         ny_env,
         curve="soft_knee_comp",
-        attrs={"thr_db": -26.0, "slope": 0.875, "max_gr_db": 18.0, "makeup_db": 4.5, "knee_db": 4.0},
+        attrs={
+            "thr_db": -26.0,
+            "slope": 0.875,
+            "max_gr_db": 18.0,
+            "makeup_db": 4.5,
+            "knee_db": 4.0,
+        },
         name="ny_gc",
     )
-    ny_sat = g.waveshaper(g.mod_gain(ny_bp, ny_g, name="ny_pre"), "fast_tanh", attrs={"drive": 1.15}, name="ny_sat")
+    ny_sat = g.waveshaper(
+        g.mod_gain(ny_bp, ny_g, name="ny_pre"), "fast_tanh", attrs={"drive": 1.15}, name="ny_sat"
+    )
     y_pre = g.parallel_sum((y_vca, ny_sat), (dry_sc, par_mix), name="ny_mix")
     y_os = g.anti_alias(
         y_pre,
         policy="os2x",
         shaper="asym_tanh_clip",
-        attrs={"sat_amt": sat_amt, "sat_drv": sat_drv, "sat_bias": sat_bias, "clip_ceil": clip_ceil, "clip_blend": clip_blend},
+        attrs={
+            "sat_amt": sat_amt,
+            "sat_drv": sat_drv,
+            "sat_bias": sat_bias,
+            "clip_ceil": clip_ceil,
+            "clip_blend": clip_blend,
+        },
         name="os2x",
     )
     return g.build(g.dc_block(y_os, fc_hz=18.0, blend=dc_blend, name="dc"))
@@ -99,14 +127,27 @@ def build_mb4_lr4_dyn() -> DspGraph:
     thr_inits = (-18.0, -18.0, -20.0, -24.0)
     ballistics = ((25.0, 40.0), (20.0, 55.0), (12.0, 45.0), (8.0, 35.0))
     thrs = [
-        g.param(f"down_thr_{i}", f"{names[i]} Down Thresh (dB)", -28.0, -6.0, -6.0, step=0.5, torch_init=thr_inits[i])
+        g.param(
+            f"down_thr_{i}",
+            f"{names[i]} Down Thresh (dB)",
+            -28.0,
+            -6.0,
+            -6.0,
+            step=0.5,
+            torch_init=thr_inits[i],
+        )
         for i in range(4)
     ]
     rats = [
-        g.param(f"down_ratio_{i}", f"{names[i]} Down Ratio", 1.0, 4.0, 1.0, step=0.05, torch_init=1.3)
+        g.param(
+            f"down_ratio_{i}", f"{names[i]} Down Ratio", 1.0, 4.0, 1.0, step=0.05, torch_init=1.3
+        )
         for i in range(4)
     ]
-    ups = [g.param(f"up_amt_{i}", f"{names[i]} Upward Amt", 0.0, 0.45, 0.0, step=0.01) for i in range(4)]
+    ups = [
+        g.param(f"up_amt_{i}", f"{names[i]} Upward Amt", 0.0, 0.45, 0.0, step=0.01)
+        for i in range(4)
+    ]
     wet_pct = g.param("wet_mix_pct", "Wet Mix (%)", 0.0, 100.0, 0.0, step=0.5)
     wet_mix = g.derive("wet_mix", wet_pct * 0.01)
     slps = [g.derive(f"slp_{i}", p_one_minus_inv(rats[i])) for i in range(4)]
@@ -119,11 +160,27 @@ def build_mb4_lr4_dyn() -> DspGraph:
     proc_bands = []
     for i, b_sig in enumerate(bands):
         att_ms, rel_ms = ballistics[i]
-        env = g.env_follower(b_sig, mode="power", hop=32, att_ms=att_ms, rel_ms=rel_ms, link_expr=1.0, smooth_alpha=0.125, name=f"det{i}")
+        env = g.env_follower(
+            b_sig,
+            mode="power",
+            hop=32,
+            att_ms=att_ms,
+            rel_ms=rel_ms,
+            link_expr=1.0,
+            smooth_alpha=0.125,
+            name=f"det{i}",
+        )
         gain = g.gain_curve(
             env,
             curve="mb_down_up",
-            attrs={"thr_db": thrs[i], "slope": slps[i], "up_amt": ups[i], "wet_mix": wet_mix, "max_gr_db": 4.5, "max_up_db": 3.0},
+            attrs={
+                "thr_db": thrs[i],
+                "slope": slps[i],
+                "up_amt": ups[i],
+                "wet_mix": wet_mix,
+                "max_gr_db": 4.5,
+                "max_up_db": 3.0,
+            },
             name=f"mb{i}",
         )
         proc_bands.append(g.mod_gain(b_sig, gain, name=f"bg{i}"))
@@ -150,7 +207,9 @@ def build_rear_parallel_bus() -> DspGraph:
     att_ms = g.param("att_ms", "Attack (ms)", 0.5, 30.0, 4.0, step=0.5)
     rel_ms = g.param("rel_ms", "Release (ms)", 20.0, 250.0, 65.0, step=5.0)
     sat_pct = g.param("sat_pct", "FET Transformer Warmth (%)", 0.0, 40.0, 12.0, step=1.0)
-    wet_db = g.param("wet_db", "Parallel Wet Level (dB)", -60.0, 0.0, -11.0, step=0.5, torch_init=-18.0)
+    wet_db = g.param(
+        "wet_db", "Parallel Wet Level (dB)", -60.0, 0.0, -11.0, step=0.5, torch_init=-18.0
+    )
     dry_db = g.param("dry_trim_db", "Dry Level Trim (dB)", -6.0, 6.0, 0.0, step=0.1)
 
     slope = g.derive("slope", p_one_minus_inv(ratio))
@@ -163,11 +222,19 @@ def build_rear_parallel_bus() -> DspGraph:
 
     x = g.input()
     w = g.svf(x, "hp2", sc_hpf, impl="bq", name="wet_hp")
-    env = g.env_follower(w, mode="abs", hop=32, att_ms=att_ms, rel_ms=rel_ms, link_expr=0.0, name="det")
+    env = g.env_follower(
+        w, mode="abs", hop=32, att_ms=att_ms, rel_ms=rel_ms, link_expr=0.0, name="det"
+    )
     gr_g = g.gain_curve(
         env,
         curve="soft_knee_comp",
-        attrs={"thr_db": thr_db, "slope": slope, "max_gr_db": 24.0, "knee_db": 4.0, "input_domain": "amp"},
+        attrs={
+            "thr_db": thr_db,
+            "slope": slope,
+            "max_gr_db": 24.0,
+            "knee_db": 4.0,
+            "input_domain": "amp",
+        },
         name="fet_gc",
     )
     wc = g.mod_gain(w, gr_g, name="comp")
@@ -198,7 +265,9 @@ def build_shell_authority_bus() -> DspGraph:
     room_pct = b.param("room_bloom_pct", "Decorrelated Room Bloom (%)", 0.0, 35.0, 10.0, step=0.5)
     par_db = b.param("par_blend_db", "Parallel Shell Blend (dB)", -60.0, 0.0, -12.5, step=0.5)
     s_hi_db = b.param("side_hi_trim_db", "Dry >5.5kHz Side Trim (dB)", -4.0, 0.0, -0.6, step=0.1)
-    q_db = b.param("quiet_guard_db", "Quiet Guard Gate (dBFS)", -60.0, -15.0, -34.0, step=1.0, learnable=False)
+    q_db = b.param(
+        "quiet_guard_db", "Quiet Guard Gate (dBFS)", -60.0, -15.0, -34.0, step=1.0, learnable=False
+    )
     out_db = b.param("out_trim_db", "Output Trim (dB)", -6.0, 6.0, 0.0, step=0.1)
 
     in_g = b.derive("in_gain", p_db_to_lin(in_db))
@@ -209,49 +278,117 @@ def build_shell_authority_bus() -> DspGraph:
     room_g = b.derive("room_g", room_pct * 0.011)
 
     x0 = b.gain(b.input("stereo"), in_g, name="x_in")
-    q_rms = b.env_follower(x0, mode="power", hop=32, att_ms=100.0, rel_ms=280.0, init_val=1e-10, name="q_rms")
+    q_rms = b.env_follower(
+        x0, mode="power", hop=32, att_ms=100.0, rel_ms=280.0, init_val=1e-10, name="q_rms"
+    )
     q_tgt = b.gain_curve(q_rms, curve="smoothstep_db", attrs={"lo_db": q_db, "hi_db": q_db + 6.0})
-    q_bl = b.env_follower(q_tgt, mode="passthrough", hop=32, att_ms=50.0, rel_ms=50.0, init_val=0.0, name="q_bl")
-    rm_gate = b.gain_curve(q_rms, curve="smoothstep_db", attrs={"lo_db": -26.0, "hi_db": -20.0}, name="rm_gate")
+    q_bl = b.env_follower(
+        q_tgt, mode="passthrough", hop=32, att_ms=50.0, rel_ms=50.0, init_val=0.0, name="q_bl"
+    )
+    rm_gate = b.gain_curve(
+        q_rms, curve="smoothstep_db", attrs={"lo_db": -26.0, "hi_db": -20.0}, name="rm_gate"
+    )
 
     dm, ds = b.split_ch(b.to_ms(x0))
-    dry = b.from_ms(b.merge_ch(dm, b.svf(ds, "hs", 5500.0, q=0.7071067811865476, gain_db=s_hi_db), channels="ms"))
+    dry = b.from_ms(
+        b.merge_ch(
+            dm, b.svf(ds, "hs", 5500.0, q=0.7071067811865476, gain_db=s_hi_db), channels="ms"
+        )
+    )
     dry = b.dyn_bell(dry, q_bl, fc_hz=mud_fc, q=1.0, impl="zdf", scale=mud_db, name="mud_bell")
 
     sc_a = b.svf(b.svf(x0, "hp2", 250.0, impl="bq"), "lp2", 7500.0, impl="bq", name="sc_att")
-    af = b.env_follower(sc_a, mode="max_abs", hop=16, att_ms=0.5, rel_ms=5.0, pool="max", init_val=1e-6)
-    as_ = b.env_follower(sc_a, mode="max_abs", hop=16, att_ms=28.0, rel_ms=120.0, pool="max", init_val=1e-6)
-    on_db = b.ratio_curve(af, as_, curve="onset_db", attrs={"thr_db": 1.8, "slope": 0.70, "max_db": att_db, "input_domain": "amp"})
+    af = b.env_follower(
+        sc_a, mode="max_abs", hop=16, att_ms=0.5, rel_ms=5.0, pool="max", init_val=1e-6
+    )
+    as_ = b.env_follower(
+        sc_a, mode="max_abs", hop=16, att_ms=28.0, rel_ms=120.0, pool="max", init_val=1e-6
+    )
+    on_db = b.ratio_curve(
+        af,
+        as_,
+        curve="onset_db",
+        attrs={"thr_db": 1.8, "slope": 0.70, "max_db": att_db, "input_domain": "amp"},
+    )
     att_t = b.ratio_curve(on_db, q_bl, curve="mul")
-    att_g = b.env_follower(att_t, mode="passthrough", hop=16, att_ms=0.3, rel_ms=7.0, init_val=0.0, name="att_g")
+    att_g = b.env_follower(
+        att_t, mode="passthrough", hop=16, att_ms=0.3, rel_ms=7.0, init_val=0.0, name="att_g"
+    )
     dry = b.dyn_bell(dry, att_g, fc_hz=160.0, q=0.75, impl="zdf", scale=0.72, name="att_lo")
     dry = b.dyn_bell(dry, att_g, fc_hz=2400.0, q=0.65, impl="zdf", scale=1.0, name="att_hi")
 
-    w = b.svf(b.svf(b.svf(b.svf(x0, "hp2", 140.0, impl="bq"), "hp2", 140.0, impl="bq"), "lp2", 4000.0, impl="bq"), "lp2", 4000.0, impl="bq", name="sh_bp")
+    w = b.svf(
+        b.svf(
+            b.svf(b.svf(x0, "hp2", 140.0, impl="bq"), "hp2", 140.0, impl="bq"),
+            "lp2",
+            4000.0,
+            impl="bq",
+        ),
+        "lp2",
+        4000.0,
+        impl="bq",
+        name="sh_bp",
+    )
     wm, ws = b.split_ch(b.to_ms(w))
     w = b.from_ms(b.merge_ch(wm, b.gain(ws, 0.60), channels="ms"))
-    cr_pk = b.env_follower(w, mode="max_abs", hop=16, att_ms=1.0, rel_ms=25.0, pool="max", init_val=0.0)
-    cr_rms = b.env_follower(w, mode="max_abs", hop=16, att_ms=55.0, rel_ms=55.0, pool="avg", init_val=1e-6)
+    cr_pk = b.env_follower(
+        w, mode="max_abs", hop=16, att_ms=1.0, rel_ms=25.0, pool="max", init_val=0.0
+    )
+    cr_rms = b.env_follower(
+        w, mode="max_abs", hop=16, att_ms=55.0, rel_ms=55.0, pool="avg", init_val=1e-6
+    )
     cr_sq = b.ratio_curve(cr_rms, cr_rms, curve="mul")
     sp_f = b.ratio_curve(cr_pk, cr_sq, curve="crest_spike", name="sp_frac")
-    ge = b.env_follower(w, mode="max_abs", hop=16, att_ms=0.6, rel_ms=75.0, rel_fast_ms=26.0, rel_mod_sig=sp_f, pool="max", init_val=0.0, name="glue_env")
+    ge = b.env_follower(
+        w,
+        mode="max_abs",
+        hop=16,
+        att_ms=0.6,
+        rel_ms=75.0,
+        rel_fast_ms=26.0,
+        rel_mod_sig=sp_f,
+        pool="max",
+        init_val=0.0,
+        name="glue_env",
+    )
     gg = b.gain_curve(
         ge,
         curve="soft_knee_comp",
-        attrs={"input_domain": "amp", "thr_db": thr_db, "slope": 0.875, "max_gr_db": 40.0, "knee_db": 3.0, "makeup_db": auto_mk},
+        attrs={
+            "input_domain": "amp",
+            "thr_db": thr_db,
+            "slope": 0.875,
+            "max_gr_db": 40.0,
+            "knee_db": 3.0,
+            "makeup_db": auto_mk,
+        },
         name="glue_g",
     )
     w = b.mod_gain(w, gg)
     w = b.dc_block(b.waveshaper(w, "asym_fet_triode", attrs={"drive": drv}, name="sat"), 22.0)
 
-    bd_f = b.env_follower(w, mode="max_abs", hop=16, att_ms=1.0, rel_ms=15.0, pool="max", init_val=1e-4)
-    bd_s = b.env_follower(w, mode="max_abs", hop=16, att_ms=45.0, rel_ms=45.0, pool="max", init_val=1e-4)
+    bd_f = b.env_follower(
+        w, mode="max_abs", hop=16, att_ms=1.0, rel_ms=15.0, pool="max", init_val=1e-4
+    )
+    bd_s = b.env_follower(
+        w, mode="max_abs", hop=16, att_ms=45.0, rel_ms=45.0, pool="max", init_val=1e-4
+    )
     bd_tr = b.ratio_curve(bd_f, bd_s, curve="trig_ratio", attrs={"offset": -1.50, "scale": 0.85})
     bd_e = b.env_follower(bd_tr, mode="passthrough", hop=16, att_ms=0.1, rel_ms=45.0, init_val=0.0)
     w_res = b.mod_gain(b.gain(b.svf(w, "bp", 190.0, q=3.0, impl="bq"), body_max), bd_e)
     w = b.parallel_sum((w, w_res), (1.0, 1.0))
 
-    rm = b.hadamard_fdn(w, room_g, gate_sig=rm_gate, rt60=0.28, damp_hz=3600.0, hp_hz=220.0, side_hp_hz=250.0, width=0.70, name="room")
+    rm = b.hadamard_fdn(
+        w,
+        room_g,
+        gate_sig=rm_gate,
+        rt60=0.28,
+        damp_hz=3600.0,
+        hp_hz=220.0,
+        side_hp_hz=250.0,
+        width=0.70,
+        name="room",
+    )
     w_all = b.parallel_sum((w, rm), (1.0, 1.0))
     par_g = b.gain(q_bl, wet_lin, name="par_g")
     out = b.gain(b.parallel_sum((dry, b.mod_gain(w_all, par_g)), (1.0, 1.0)), out_g)

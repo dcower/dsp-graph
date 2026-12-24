@@ -1,4 +1,5 @@
 """Compiler optimization and codegen passes for `dsp_graph`."""
+
 from dsp_graph.passes.eel_allocator import (
     EelMemAllocator,
     RingBufSpec,
@@ -21,16 +22,16 @@ from dsp_graph.passes.pdc_align import (
 )
 
 __all__ = [
-    "RingBufSpec",
-    "EelMemAllocator",
-    "next_pow2",
-    "lint_eel_case_collisions",
-    "PdcPlan",
-    "analyze_pdc",
-    "emit_pdc_align",
-    "emit_bypass_ring",
-    "FusedLTIPlan",
-    "fuse_lti_chains",
     "BatchedEnvPlan",
+    "EelMemAllocator",
+    "FusedLTIPlan",
+    "PdcPlan",
+    "RingBufSpec",
+    "analyze_pdc",
     "batch_parallel_env_followers",
+    "emit_bypass_ring",
+    "emit_pdc_align",
+    "fuse_lti_chains",
+    "lint_eel_case_collisions",
+    "next_pow2",
 ]

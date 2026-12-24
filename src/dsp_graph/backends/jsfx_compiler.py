@@ -1,4 +1,5 @@
 """Zero-switch REAPER `.jsfx` compiler backend for `DspGraph`."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -50,7 +51,9 @@ def emit_jsfx(
 
     byp_lines: list[str] | None = None
     if graph.pdc_samples > 0:
-        _byp_spec, byp_lines = emit_bypass_ring(ctx.mem, graph.pdc_samples, pdc_plan.has_dynamic_pdc)
+        _byp_spec, byp_lines = emit_bypass_ring(
+            ctx.mem, graph.pdc_samples, pdc_plan.has_dynamic_pdc
+        )
 
     ctx.update_lines.append("  sr_s = max(srate, 8000.0);")
     if not pdc_plan.has_dynamic_pdc:
@@ -58,19 +61,23 @@ def emit_jsfx(
     ctx.update_lines.append("  pdc_bot_ch = 0;")
     ctx.update_lines.append("  pdc_top_ch = 2;")
     for p in graph.params:
-        ctx.update_lines.append(f"  p_{p.key} = max({fmt_num(p.lo)}, min({fmt_num(p.hi)}, slider{p.idx}));")
+        ctx.update_lines.append(
+            f"  p_{p.key} = max({fmt_num(p.lo)}, min({fmt_num(p.hi)}, slider{p.idx}));"
+        )
     for dk, expr in graph.derived:
         ctx.update_lines.append(f"  d_{dk} = {ctx.eel(expr)};")
 
     for node in graph.nodes:
         get_op_handler(node.op).emit_jsfx(node, ctx)
 
-    lines.extend([
-        "@init",
-        f"pdc_delay = {graph.pdc_samples};",
-        "pdc_bot_ch = 0;",
-        "pdc_top_ch = 2;",
-    ])
+    lines.extend(
+        [
+            "@init",
+            f"pdc_delay = {graph.pdc_samples};",
+            "pdc_bot_ch = 0;",
+            "pdc_top_ch = 2;",
+        ]
+    )
     lines.extend(ctx.mem.emit_init_lines(force_memset=bool(ctx.extra_init_lines)))
     lines.extend(ctx.extra_init_lines)
     for fn_src in ctx.helper_fns:
@@ -109,7 +116,9 @@ def emit_jsfx(
         collisions = lint_eel_case_collisions(src)
         if collisions:
             detail = ", ".join(f"{low}: {forms}" for low, forms in collisions)
-            raise ValueError(f"EEL2 case-insensitive identifier collision in {graph.name}: {detail}")
+            raise ValueError(
+                f"EEL2 case-insensitive identifier collision in {graph.name}: {detail}"
+            )
     return src
 
 
@@ -121,7 +130,9 @@ def write_generated_jsfx(
     strict_case_lint: bool = True,
 ) -> Path:
     """Write emitted `.jsfx` to `<jsfx_root>/<graph.js_path>` and return its path."""
-    root = Path(jsfx_root) if jsfx_root is not None else (Path(__file__).resolve().parents[3] / "jsfx")
+    root = (
+        Path(jsfx_root) if jsfx_root is not None else (Path(__file__).resolve().parents[3] / "jsfx")
+    )
     out_path = root / graph.js_path
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(

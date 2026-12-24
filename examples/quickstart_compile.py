@@ -1,4 +1,5 @@
 """Quickstart (< 10 s on CPU): build one EQ + saturator graph, train in PyTorch, emit REAPER JSFX."""
+
 from __future__ import annotations
 
 import argparse
@@ -31,14 +32,18 @@ def build_eq_saturator() -> dg.DspGraph:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="dsp-graph quickstart: compile EQ+saturator to PyTorch + JSFX")
+    ap = argparse.ArgumentParser(
+        description="dsp-graph quickstart: compile EQ+saturator to PyTorch + JSFX"
+    )
     ap.add_argument("--out-dir", default=str(Path(tempfile.gettempdir()) / "dsp_graph_quickstart"))
     args = ap.parse_args()
 
     sr = 48000
     n = 16384
     t = torch.arange(n, dtype=torch.float32) / float(sr)
-    dry = (0.30 * torch.sin(2.0 * torch.pi * 110.0 * t) + 0.15 * torch.sin(2.0 * torch.pi * 6000.0 * t))
+    dry = 0.30 * torch.sin(2.0 * torch.pi * 110.0 * t) + 0.15 * torch.sin(
+        2.0 * torch.pi * 6000.0 * t
+    )
     x = torch.stack([dry, dry], dim=0).unsqueeze(0)  # [1, 2, N]
 
     graph = build_eq_saturator()
@@ -71,8 +76,14 @@ def main() -> int:
     out_path = out_dir / "custom_eq_sat.jsfx"
     out_path.write_text(jsfx_src, encoding="utf-8")
 
-    learned = student.to_param_dict() if hasattr(student, "to_param_dict") else dict(zip(student.keys, student.to_sliders()))
-    print(f"dsp-graph quickstart OK | loss: {loss_0:.3e} -> {loss_n:.3e} | learned={ {k: round(float(v), 2) for k, v in learned.items()} }")
+    learned = (
+        student.to_param_dict()
+        if hasattr(student, "to_param_dict")
+        else dict(zip(student.keys, student.to_sliders()))
+    )
+    print(
+        f"dsp-graph quickstart OK | loss: {loss_0:.3e} -> {loss_n:.3e} | learned={ {k: round(float(v), 2) for k, v in learned.items()} }"
+    )
     print(f"emitted JSFX: {out_path} ({len(jsfx_src.splitlines())} lines, 0 EEL2 collisions)")
     return 0
 

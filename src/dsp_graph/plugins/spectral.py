@@ -1,4 +1,5 @@
 """WOLA / STFT spectral-domain Alchemist plugins."""
+
 from __future__ import annotations
 
 from dsp_graph.builder import GraphBuilder
@@ -18,7 +19,9 @@ def build_spectral_deharsh() -> DspGraph:
         "spectral_deharsh",
         desc="Alchemist Differentiable Spectral-Prominence De-Harsher",
         category="bus",
-        comments=("Generated via STFTAnalysis -> SpectralEnv -> SpectralKernel -> SpectralGainApply -> ISTFTSynthesis.",),
+        comments=(
+            "Generated via STFTAnalysis -> SpectralEnv -> SpectralKernel -> SpectralGainApply -> ISTFTSynthesis.",
+        ),
     )
     lo_hz = b.param("lo_hz", "Lo Freq (Hz)", 200.0, 8000.0, 1500.0, step=10.0)
     hi_hz = b.param("hi_hz", "Hi Freq (Hz)", 2500.0, 18000.0, 12000.0, step=10.0)
@@ -40,8 +43,14 @@ def build_spectral_deharsh() -> DspGraph:
         hop=512,
         ctrl_sigs=(prom,),
         attrs={
-            "lo_hz": lo_hz, "hi_hz": hi_hz, "thresh_db": thr_db, "max_cut_db": max_cut,
-            "strength": strength, "knee_db": knee_db, "attack_ms": att_ms, "release_ms": rel_ms,
+            "lo_hz": lo_hz,
+            "hi_hz": hi_hz,
+            "thresh_db": thr_db,
+            "max_cut_db": max_cut,
+            "strength": strength,
+            "knee_db": knee_db,
+            "attack_ms": att_ms,
+            "release_ms": rel_ms,
         },
         name="apply",
     )
@@ -59,7 +68,9 @@ def build_bark_unmask_eq() -> DspGraph:
         "bark_unmask_eq",
         desc="Alchemist Bark Unmask EQ (24-Bark Schroeder Simultaneous Cross-Track Unmasker)",
         category="edge",
-        comments=("Generated via dual STFTAnalysis + SpectralGainApply(bark_unmask_sc) + ISTFTSynthesis.",),
+        comments=(
+            "Generated via dual STFTAnalysis + SpectralGainApply(bark_unmask_sc) + ISTFTSynthesis.",
+        ),
     )
     min_hz = b.param("min_hz", "Min Freq (Hz)", 60.0, 4000.0, 180.0, step=10.0)
     max_hz = b.param("max_hz", "Max Freq (Hz)", 1500.0, 14000.0, 6500.0, step=100.0)
@@ -86,9 +97,17 @@ def build_bark_unmask_eq() -> DspGraph:
         hop=256,
         sc_spec=Z_sc,
         attrs={
-            "min_hz": min_hz, "max_hz": max_hz, "max_cut_db": max_cut, "depth_pct": depth_pct,
-            "margin_db": margin_db, "att_ms": att_ms, "rel_ms": rel_ms, "mid_focus_pct": mid_foc,
-            "zero_sum_pct": zsum_pct, "sc_gate_db": sc_gate, "transient_trig_pct": trig_pct,
+            "min_hz": min_hz,
+            "max_hz": max_hz,
+            "max_cut_db": max_cut,
+            "depth_pct": depth_pct,
+            "margin_db": margin_db,
+            "att_ms": att_ms,
+            "rel_ms": rel_ms,
+            "mid_focus_pct": mid_foc,
+            "zero_sum_pct": zsum_pct,
+            "sc_gate_db": sc_gate,
+            "transient_trig_pct": trig_pct,
         },
         name="apply",
     )
@@ -107,7 +126,9 @@ def build_auditory_unmask_eq() -> DspGraph:
         "auditory_unmask_eq",
         desc="Alchemist Auditory Unmask EQ (24-Bark Masking & Entropy Dynamic Mastering EQ)",
         category="master",
-        comments=("Generated via STFTAnalysis -> SpectralGainApply(auditory_unmask + HP150 log-RMS QG) -> ISTFTSynthesis.",),
+        comments=(
+            "Generated via STFTAnalysis -> SpectralGainApply(auditory_unmask + HP150 log-RMS QG) -> ISTFTSynthesis.",
+        ),
     )
     tame = b.param("unmask_tame_pct", "Tame (%)", 0.0, 100.0, 30.0, step=1.0)
     rec = b.param("unmask_recover_pct", "Recover (%)", 0.0, 100.0, 25.0, step=1.0)
@@ -127,9 +148,13 @@ def build_auditory_unmask_eq() -> DspGraph:
         n_fft=2048,
         hop=512,
         attrs={
-            "tame_pct": tame, "recover_pct": rec, "bright_tilt_db": tilt,
-            "low_limit_hz": lo_lim, "high_limit_hz": hi_lim,
-            "max_move_db": mm, "quiet_guard_db": qg_db,
+            "tame_pct": tame,
+            "recover_pct": rec,
+            "bright_tilt_db": tilt,
+            "low_limit_hz": lo_lim,
+            "high_limit_hz": hi_lim,
+            "max_move_db": mm,
+            "quiet_guard_db": qg_db,
         },
         name="apply",
     )
@@ -148,35 +173,88 @@ def build_sub_contour() -> DspGraph:
         "sub_contour",
         desc="Alchemist Sub Contour (Linear-Phase Spectral-Temporal Low-End Contrast)",
         category="master",
-        comments=("Generated via dual-channel packed STFTAnalysis(4096, 512, r_frames=10) + Wiener-Sigmoid delta-add.",),
+        comments=(
+            "Generated via dual-channel packed STFTAnalysis(4096, 512, r_frames=10) + Wiener-Sigmoid delta-add.",
+        ),
     )
-    contr = b.param("sub_contrast_pct", "Contrast (%)", -100.0, 100.0, 0.0, step=1.0, torch_init=25.0)
-    mode = b.param("mode", "Mode", 0.0, 1.0, 0.0, step=1.0, enum_labels=("Punchy", "Smooth"), learnable=False)
+    contr = b.param(
+        "sub_contrast_pct", "Contrast (%)", -100.0, 100.0, 0.0, step=1.0, torch_init=25.0
+    )
+    mode = b.param(
+        "mode", "Mode", 0.0, 1.0, 0.0, step=1.0, enum_labels=("Punchy", "Smooth"), learnable=False
+    )
     gain_db = b.param("sub_gain_db", "Gain (dB)", -6.0, 6.0, 0.0, step=0.1, torch_init=0.5)
     lo_hz = b.param("sub_low_hz", "Low Freq (Hz)", 20.0, 250.0, 20.0, step=1.0)
     hi_hz = b.param("sub_high_hz", "High Freq (Hz)", 60.0, 300.0, 250.0, step=1.0)
-    ch_mode = b.param("channel_mode", "Channel Mode", 0.0, 1.0, 0.0, step=1.0, enum_labels=("Stereo", "Mid/Side"), learnable=False)
-    side_c = b.param("side_contrast_pct", "Side Contrast (%) [M/S]", -100.0, 100.0, 0.0, step=1.0, learnable=False)
-    side_m = b.param("side_mode", "Side Mode [M/S]", 0.0, 1.0, 0.0, step=1.0, enum_labels=("Punchy", "Smooth"), learnable=False)
-    mon = b.param("monitor", "Monitor", 0.0, 2.0, 0.0, step=1.0, enum_labels=("Normal", "Listen (Diff)", "Solo Action Region"), learnable=False)
+    ch_mode = b.param(
+        "channel_mode",
+        "Channel Mode",
+        0.0,
+        1.0,
+        0.0,
+        step=1.0,
+        enum_labels=("Stereo", "Mid/Side"),
+        learnable=False,
+    )
+    side_c = b.param(
+        "side_contrast_pct",
+        "Side Contrast (%) [M/S]",
+        -100.0,
+        100.0,
+        0.0,
+        step=1.0,
+        learnable=False,
+    )
+    side_m = b.param(
+        "side_mode",
+        "Side Mode [M/S]",
+        0.0,
+        1.0,
+        0.0,
+        step=1.0,
+        enum_labels=("Punchy", "Smooth"),
+        learnable=False,
+    )
+    mon = b.param(
+        "monitor",
+        "Monitor",
+        0.0,
+        2.0,
+        0.0,
+        step=1.0,
+        enum_labels=("Normal", "Listen (Diff)", "Solo Action Region"),
+        learnable=False,
+    )
     mix_pct = b.param("mix_pct", "Mix (%)", 0.0, 100.0, 100.0, step=1.0)
 
     mix = b.derive("mix", mix_pct * 0.01)
     x = b.input("stereo")
-    Z = b.stft_analysis(x, n_fft=4096, hop=512, r_frames=10, ms_mode=ch_mode, k_cap=128, name="stft")
+    Z = b.stft_analysis(
+        x, n_fft=4096, hop=512, r_frames=10, ms_mode=ch_mode, k_cap=128, name="stft"
+    )
     Z_out = b.spectral_gain_apply(
         Z,
         rule="sub_contour_wiener",
         n_fft=4096,
         hop=512,
         attrs={
-            "k_cap": 128, "r_frames": 10, "contrast_pct": contr, "mode": mode, "gain_db": gain_db,
-            "low_hz": lo_hz, "high_hz": hi_hz, "ms_mode": ch_mode,
-            "side_contrast_pct": side_c, "side_mode": side_m, "monitor": mon,
+            "k_cap": 128,
+            "r_frames": 10,
+            "contrast_pct": contr,
+            "mode": mode,
+            "gain_db": gain_db,
+            "low_hz": lo_hz,
+            "high_hz": hi_hz,
+            "ms_mode": ch_mode,
+            "side_contrast_pct": side_c,
+            "side_mode": side_m,
+            "monitor": mon,
         },
         name="apply",
     )
-    delta = b.istft_synthesis(Z_out, n_fft=4096, hop=512, r_frames=10, delta_mode=True, ms_mode=ch_mode, name="istft")
+    delta = b.istft_synthesis(
+        Z_out, n_fft=4096, hop=512, r_frames=10, delta_mode=True, ms_mode=ch_mode, name="istft"
+    )
     normal = b.parallel_sum((x, delta), (1.0, mix), name="add_delta")
     out = b.select(p_cond_lt(mon, 0.5, 1.0, 0.0), normal, delta, name="mon_sel")
     return b.build(out)
@@ -193,7 +271,9 @@ def build_tonal_fizz_suppressor() -> DspGraph:
         "tonal_fizz_suppressor",
         desc="Alchemist Tonal & Fizz Suppressor (Dual-Criterion 24-Bark SFM + Pink-Tilt)",
         category="leaf",
-        comments=("Generated via STFTAnalysis -> SpectralGainApply(tonal_fizz_dual) -> ISTFTSynthesis.",),
+        comments=(
+            "Generated via STFTAnalysis -> SpectralGainApply(tonal_fizz_dual) -> ISTFTSynthesis.",
+        ),
     )
     ton_lo = b.param("tonal_min_hz", "Tonal Min Freq (Hz)", 300.0, 3000.0, 1000.0, step=25.0)
     ton_hi = b.param("tonal_max_hz", "Tonal Max Freq (Hz)", 2500.0, 14000.0, 6500.0, step=100.0)
@@ -216,11 +296,16 @@ def build_tonal_fizz_suppressor() -> DspGraph:
         n_fft=2048,
         hop=512,
         attrs={
-            "tonal_min_hz": ton_lo, "tonal_max_hz": ton_hi,
-            "fizz_min_hz": fiz_lo, "fizz_max_hz": fiz_hi,
-            "tonal_pct": ton_p, "fizz_pct": fiz_p,
-            "side_bias_pct": side_b, "transient_protect_pct": tprot,
-            "rel_ms": rel_ms, "quiet_guard_db": qg_db,
+            "tonal_min_hz": ton_lo,
+            "tonal_max_hz": ton_hi,
+            "fizz_min_hz": fiz_lo,
+            "fizz_max_hz": fiz_hi,
+            "tonal_pct": ton_p,
+            "fizz_pct": fiz_p,
+            "side_bias_pct": side_b,
+            "transient_protect_pct": tprot,
+            "rel_ms": rel_ms,
+            "quiet_guard_db": qg_db,
         },
         name="apply",
     )

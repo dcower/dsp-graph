@@ -1,7 +1,12 @@
 """Routing, M/S, delay-alignment, and parallel mixing ops (`13` ops + mixin)."""
+
 from __future__ import annotations
 
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
+
+import torch
+import torch.nn.functional as F
 
 from dsp_graph.core.graph import DspNode, Signal
 from dsp_graph.core.params import Val, _as_val, p_const
@@ -27,8 +32,6 @@ class SidechainInputOp(BaseOpHandler):
     """External stereo sidechain input node (default channels 2/3 -> spl2/spl3)."""
 
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
-        import torch
-
         ctx.set_out(node, ctx.key_in if ctx.key_in is not None else torch.zeros_like(ctx.x_in))
 
     def emit_jsfx(self, node: DspNode, ctx: JsfxEmitContext) -> None:
@@ -43,8 +46,6 @@ class GainOp(BaseOpHandler):
     """Static or parametric scalar / independent stereo L/R linear gain."""
 
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
-        import torch
-
         sig = ctx.get_sig(node.inputs[0])
         ad = node.attr_dict()
         g = ctx.eval_val(ad["gain"])
@@ -76,8 +77,6 @@ class MSMatrixOp(BaseOpHandler):
     """Lossless Mid/Side encode (`to_ms`) and decode (`from_ms`) matrix."""
 
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
-        import torch
-
         sig = ctx.get_sig(node.inputs[0])
         if node.attr("mode") == "to_ms":
             out = torch.stack([0.5 * (sig[:, 0] + sig[:, 1]), 0.5 * (sig[:, 0] - sig[:, 1])], dim=1)
@@ -116,8 +115,6 @@ class MergeChOp(BaseOpHandler):
     """Merge two mono signals into a stereo or MS signal."""
 
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
-        import torch
-
         sa = ctx.get_sig(node.inputs[0])
         sb = ctx.get_sig(node.inputs[1])
         ctx.set_out(node, torch.cat([sa, sb], dim=1))
@@ -133,9 +130,6 @@ class DelaySamplesOp(BaseOpHandler):
     """Integer-sample stereo delay ring advancing signal PDC."""
 
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
-        import torch
-        import torch.nn.functional as F
-
         sig = ctx.get_sig(node.inputs[0])
         ns = int(node.attr("n_samples", 0))
         if ns <= 0:
@@ -167,8 +161,6 @@ class MonoMixOp(BaseOpHandler):
     """Collapse a stereo signal to dual-mono `(L+R)/2`."""
 
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
-        import torch
-
         sig = ctx.get_sig(node.inputs[0])
         m = 0.5 * (sig[:, 0] + sig[:, 1])
         ctx.set_out(node, torch.stack([m, m], dim=1))
@@ -186,23 +178,32 @@ class MonoBlendOp(BaseOpHandler):
     """Blend stereo signal toward dual-mono by a scalar expr or control signal."""
 
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
-        import torch
-
         sig = ctx.get_sig(node.inputs[0])
         if len(node.inputs) > 1:
             amt = ctx.get_sig(node.inputs[1])[:, 0]
         else:
             amt = ctx.eval_val(node.attr("amount"))
         m = 0.5 * (sig[:, 0] + sig[:, 1])
-        ctx.set_out(node, torch.stack([sig[:, 0] + amt * (m - sig[:, 0]), sig[:, 1] + amt * (m - sig[:, 1])], dim=1))
+        ctx.set_out(
+            node,
+            torch.stack(
+                [sig[:, 0] + amt * (m - sig[:, 0]), sig[:, 1] + amt * (m - sig[:, 1])], dim=1
+            ),
+        )
 
     def emit_jsfx(self, node: DspNode, ctx: JsfxEmitContext) -> None:
         nid = node.id
         il, ir = ctx.get_vars(node.inputs[0])
-        amt_e = ctx.get_vars(node.inputs[1])[0] if len(node.inputs) > 1 else ctx.eel(node.attr("amount"))
+        amt_e = (
+            ctx.get_vars(node.inputs[1])[0]
+            if len(node.inputs) > 1
+            else ctx.eel(node.attr("amount"))
+        )
         om, ol, or_ = f"mb_{nid}_m", f"mb_{nid}_l", f"mb_{nid}_r"
         ctx.sample_lines.append(f"  {om} = 0.5 * ({il} + {ir});")
-        ctx.sample_lines.append(f"  {ol} = {il} + {amt_e} * ({om} - {il}); {or_} = {ir} + {amt_e} * ({om} - {ir});")
+        ctx.sample_lines.append(
+            f"  {ol} = {il} + {amt_e} * ({om} - {il}); {or_} = {ir} + {amt_e} * ({om} - {ir});"
+        )
         ctx.set_vars(node, (ol, or_))
 
 
@@ -333,7 +334,9 @@ class RoutingBuilderMixin:
 
     def sidechain_input(self, ch_pair: tuple[int, int] = (2, 3), name: str = "sc_in") -> Signal:
         self.mark_sidechain()
-        return self._add("SidechainInput", (), (("stereo", 0, name),), {"ch_pair": ch_pair}, name=name)[0]
+        return self._add(
+            "SidechainInput", (), (("stereo", 0, name),), {"ch_pair": ch_pair}, name=name
+        )[0]
 
     def gain(
         self,
@@ -352,55 +355,123 @@ class RoutingBuilderMixin:
         if x.channels not in ("stereo", "ms"):
             raise ValueError(f"split_ch expects stereo or ms input, got {x.channels}")
         nid = name or self._nid("split")
-        return self._add("SplitCh", (x,), (("mono", x.pdc, f"{nid}_0"), ("mono", x.pdc, f"{nid}_1")), {}, name=nid)
+        return self._add(
+            "SplitCh",
+            (x,),
+            (("mono", x.pdc, f"{nid}_0"), ("mono", x.pdc, f"{nid}_1")),
+            {},
+            name=nid,
+        )
 
-    def merge_ch(self, a: Signal, b: Signal, *, channels: str = "stereo", name: str | None = None) -> Signal:
+    def merge_ch(
+        self, a: Signal, b: Signal, *, channels: str = "stereo", name: str | None = None
+    ) -> Signal:
         if channels not in ("stereo", "ms"):
             raise ValueError(f"merge_ch target channels must be stereo or ms, got {channels}")
-        return self._add("MergeCh", (a, b), ((channels, max(a.pdc, b.pdc), name or ""),), {"channels": channels}, name=name)[0]
+        return self._add(
+            "MergeCh",
+            (a, b),
+            ((channels, max(a.pdc, b.pdc), name or ""),),
+            {"channels": channels},
+            name=name,
+        )[0]
 
     def delay_samples(self, x: Signal, n_samples: int, *, name: str | None = None) -> Signal:
         ns = int(n_samples)
         if ns < 0:
             raise ValueError(f"delay_samples must be >= 0, got {ns}")
-        return self._add("DelaySamples", (x,), ((x.channels, x.pdc + ns, name or ""),), {"n_samples": ns}, name=name)[0]
+        return self._add(
+            "DelaySamples",
+            (x,),
+            ((x.channels, x.pdc + ns, name or ""),),
+            {"n_samples": ns},
+            name=name,
+        )[0]
 
     def mono_mix(self, x: Signal, *, name: str | None = None) -> Signal:
         if x.channels != "stereo":
             raise ValueError(f"mono_mix expects stereo input, got {x.channels}")
         return self._add("MonoMix", (x,), (("stereo", x.pdc, name or ""),), {}, name=name)[0]
 
-    def mono_blend(self, x: Signal, amount: Val | float | Signal, *, name: str | None = None) -> Signal:
+    def mono_blend(
+        self, x: Signal, amount: Val | float | Signal, *, name: str | None = None
+    ) -> Signal:
         if x.channels != "stereo":
             raise ValueError(f"mono_blend expects stereo input, got {x.channels}")
         if isinstance(amount, Signal):
-            return self._add("MonoBlend", (x, amount), (("stereo", max(x.pdc, amount.pdc), name or ""),), {}, name=name)[0]
-        return self._add("MonoBlend", (x,), (("stereo", x.pdc, name or ""),), {"amount": _as_val(amount)}, name=name)[0]
+            return self._add(
+                "MonoBlend",
+                (x, amount),
+                (("stereo", max(x.pdc, amount.pdc), name or ""),),
+                {},
+                name=name,
+            )[0]
+        return self._add(
+            "MonoBlend",
+            (x,),
+            (("stereo", x.pdc, name or ""),),
+            {"amount": _as_val(amount)},
+            name=name,
+        )[0]
 
-    def select(self, cond_expr: Val | float, sig_true: Signal, sig_false: Signal, *, name: str | None = None) -> Signal:
+    def select(
+        self,
+        cond_expr: Val | float,
+        sig_true: Signal,
+        sig_false: Signal,
+        *,
+        name: str | None = None,
+    ) -> Signal:
         if sig_true.channels != sig_false.channels:
-            raise ValueError(f"select channel mismatch: {sig_true.channels} vs {sig_false.channels}")
+            raise ValueError(
+                f"select channel mismatch: {sig_true.channels} vs {sig_false.channels}"
+            )
         pdc_out = max(sig_true.pdc, sig_false.pdc)
-        return self._add("Select", (sig_true, sig_false), ((sig_true.channels, pdc_out, name or ""),), {"cond": _as_val(cond_expr)}, name=name)[0]
+        return self._add(
+            "Select",
+            (sig_true, sig_false),
+            ((sig_true.channels, pdc_out, name or ""),),
+            {"cond": _as_val(cond_expr)},
+            name=name,
+        )[0]
 
-    def crossfade(self, sig_a: Signal, sig_b: Signal, mix_sig: Signal, *, name: str | None = None) -> Signal:
+    def crossfade(
+        self, sig_a: Signal, sig_b: Signal, mix_sig: Signal, *, name: str | None = None
+    ) -> Signal:
         pdc_out = max(sig_a.pdc, sig_b.pdc, mix_sig.pdc)
-        return self._add("Crossfade", (sig_a, sig_b, mix_sig), ((sig_a.channels, pdc_out, name or ""),), {}, name=name)[0]
+        return self._add(
+            "Crossfade",
+            (sig_a, sig_b, mix_sig),
+            ((sig_a.channels, pdc_out, name or ""),),
+            {},
+            name=name,
+        )[0]
 
     def to_ms(self, x: Signal, *, name: str | None = None) -> Signal:
         if x.channels != "stereo":
             raise ValueError(f"to_ms expects stereo input, got {x.channels}")
-        return self._add("MSMatrix", (x,), (("ms", x.pdc, name or ""),), {"mode": "to_ms"}, name=name)[0]
+        return self._add(
+            "MSMatrix", (x,), (("ms", x.pdc, name or ""),), {"mode": "to_ms"}, name=name
+        )[0]
 
     def from_ms(self, x: Signal, *, name: str | None = None) -> Signal:
         if x.channels != "ms":
             raise ValueError(f"from_ms expects ms input, got {x.channels}")
-        return self._add("MSMatrix", (x,), (("stereo", x.pdc, name or ""),), {"mode": "from_ms"}, name=name)[0]
+        return self._add(
+            "MSMatrix", (x,), (("stereo", x.pdc, name or ""),), {"mode": "from_ms"}, name=name
+        )[0]
 
     def mod_gain(self, sig: Signal, gain_sig: Signal, *, name: str | None = None) -> Signal:
-        return self._add("ModGain", (sig, gain_sig), ((sig.channels, max(sig.pdc, gain_sig.pdc), name or ""),), name=name)[0]
+        return self._add(
+            "ModGain",
+            (sig, gain_sig),
+            ((sig.channels, max(sig.pdc, gain_sig.pdc), name or ""),),
+            name=name,
+        )[0]
 
-    def parallel_sum(self, sigs: Sequence[Signal], weights: Sequence[Val | float], *, name: str | None = None) -> Signal:
+    def parallel_sum(
+        self, sigs: Sequence[Signal], weights: Sequence[Val | float], *, name: str | None = None
+    ) -> Signal:
         if len(sigs) != len(weights) or not sigs:
             raise ValueError("parallel_sum requires non-empty equal-length sigs and weights")
         pdc_out = max(s.pdc for s in sigs)
@@ -412,6 +483,10 @@ class RoutingBuilderMixin:
             name=name,
         )[0]
 
-    def wet_dry(self, dry: Signal, wet: Signal, mix: Val | float, *, name: str | None = None) -> Signal:
+    def wet_dry(
+        self, dry: Signal, wet: Signal, mix: Val | float, *, name: str | None = None
+    ) -> Signal:
         mix_v = _as_val(mix)
-        return self.parallel_sum((dry, wet), (p_const(1.0) - mix_v, mix_v), name=name or self._nid("wet_dry"))
+        return self.parallel_sum(
+            (dry, wet), (p_const(1.0) - mix_v, mix_v), name=name or self._nid("wet_dry")
+        )

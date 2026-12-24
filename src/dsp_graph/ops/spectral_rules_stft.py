@@ -1,4 +1,5 @@
 """STFT-bin spectral gain rules: `deharsh_prom` and `sub_contour_wiener`."""
+
 from __future__ import annotations
 
 from typing import Any
@@ -95,19 +96,21 @@ class DeharshPromRule:
             f"{nid}_fla = 2.0^(-0.55); {nid}_flb = 2.0^(-0.20); {nid}_fha = 2.0^0.20; {nid}_fhb = 2.0^0.55; {nid}_k = 0; "
             f"loop({half_w + 1}, {nid}_pe[{nid}_k] = 0.00000000000001; "
             f"{nid}_a1 = max(2, floor({nid}_k*{nid}_fla+0.5)); {nid}_b1 = max({nid}_a1+1, floor({nid}_k*{nid}_flb+0.5)); "
-            f"{nid}_a2 = min({half_w-1}, floor({nid}_k*{nid}_fha+0.5)); {nid}_b2 = min({half_w}, max({nid}_a2+1, floor({nid}_k*{nid}_fhb+0.5))); "
+            f"{nid}_a2 = min({half_w - 1}, floor({nid}_k*{nid}_fha+0.5)); {nid}_b2 = min({half_w}, max({nid}_a2+1, floor({nid}_k*{nid}_fhb+0.5))); "
             f"{nid}_la[{nid}_k]={nid}_a1; {nid}_lb[{nid}_k]={nid}_b1; {nid}_ha[{nid}_k]={nid}_a2; {nid}_hb[{nid}_k]={nid}_b2; {nid}_k+=1;);"
         )
-        ctx.update_lines.extend([
-            f"  {nid}_hs = {hop_w} / sr_s; {nid}_bhz = sr_s / {n_fft_w}; {nid}_iln2 = 1.0 / log(2.0);",
-            f"  {nid}_lo = min(max({ctx.eel(ad['lo_hz'])}, 200.0), 8000.0); {nid}_hi = min(max({ctx.eel(ad['hi_hz'])}, 2500.0), 18000.0);",
-            f"  {nid}_thr = min(max({ctx.eel(ad['thresh_db'])}, 0.5), 12.0); {nid}_mc = min(max({ctx.eel(ad['max_cut_db'])}, 0.0), 18.0);",
-            f"  {nid}_str = min(max({ctx.eel(ad['strength'])}, 0.0), 2.5); {nid}_beta = 3.0 / min(max({ctx.eel(ad['knee_db'])}, 0.5), 6.0); {nid}_ib = 1.0 / {nid}_beta;",
-            f"  {nid}_pa = exp(-{nid}_hs / 0.025); {nid}_pr = exp(-{nid}_hs / 0.080);",
-            f"  {nid}_ga = exp(-{nid}_hs / (min(max({ctx.eel(ad['attack_ms'])}, 2.0), 100.0)*0.001)); {nid}_gr = exp(-{nid}_hs / (min(max({ctx.eel(ad['release_ms'])}, 20.0), 400.0)*0.001));",
-            f"  {nid}_llo = log({nid}_lo)*{nid}_iln2; {nid}_lhi = log({nid}_hi)*{nid}_iln2; {nid}_bm[0]=0.0; {nid}_bm[{half_w}]=0.0; {nid}_k=1;",
-            f"  loop({half_w - 1}, {nid}_lf = log({nid}_k*{nid}_bhz)*{nid}_iln2; {nid}_bm[{nid}_k] = (1.0/(1.0+exp(-min(max(({nid}_lf-{nid}_llo)/0.15,-40.0),40.0)))) * (1.0/(1.0+exp(-min(max(({nid}_lhi-{nid}_lf)/0.15,-40.0),40.0)))); {nid}_k+=1;);",
-        ])
+        ctx.update_lines.extend(
+            [
+                f"  {nid}_hs = {hop_w} / sr_s; {nid}_bhz = sr_s / {n_fft_w}; {nid}_iln2 = 1.0 / log(2.0);",
+                f"  {nid}_lo = min(max({ctx.eel(ad['lo_hz'])}, 200.0), 8000.0); {nid}_hi = min(max({ctx.eel(ad['hi_hz'])}, 2500.0), 18000.0);",
+                f"  {nid}_thr = min(max({ctx.eel(ad['thresh_db'])}, 0.5), 12.0); {nid}_mc = min(max({ctx.eel(ad['max_cut_db'])}, 0.0), 18.0);",
+                f"  {nid}_str = min(max({ctx.eel(ad['strength'])}, 0.0), 2.5); {nid}_beta = 3.0 / min(max({ctx.eel(ad['knee_db'])}, 0.5), 6.0); {nid}_ib = 1.0 / {nid}_beta;",
+                f"  {nid}_pa = exp(-{nid}_hs / 0.025); {nid}_pr = exp(-{nid}_hs / 0.080);",
+                f"  {nid}_ga = exp(-{nid}_hs / (min(max({ctx.eel(ad['attack_ms'])}, 2.0), 100.0)*0.001)); {nid}_gr = exp(-{nid}_hs / (min(max({ctx.eel(ad['release_ms'])}, 20.0), 400.0)*0.001));",
+                f"  {nid}_llo = log({nid}_lo)*{nid}_iln2; {nid}_lhi = log({nid}_hi)*{nid}_iln2; {nid}_bm[0]=0.0; {nid}_bm[{half_w}]=0.0; {nid}_k=1;",
+                f"  loop({half_w - 1}, {nid}_lf = log({nid}_k*{nid}_bhz)*{nid}_iln2; {nid}_bm[{nid}_k] = (1.0/(1.0+exp(-min(max(({nid}_lf-{nid}_llo)/0.15,-40.0),40.0)))) * (1.0/(1.0+exp(-min(max(({nid}_lhi-{nid}_lf)/0.15,-40.0),40.0)))); {nid}_k+=1;);",
+            ]
+        )
         st["hop_lines"] = [
             f"  {st['hc']} = 0;",
             f"  wola_pack_real({st['fftL']}, {st['inL']}, {st['win']}, {st['ip']}, {n_fft_w}, {st['rmask']}); wola_pack_real({st['fftR']}, {st['inR']}, {st['win']}, {st['ip']}, {n_fft_w}, {st['rmask']});",
@@ -120,8 +123,8 @@ class DeharshPromRule:
             f"    {nid}_z={nid}_beta*(({nid}_ddb[{nid}_k]-0.5*(({nid}_cs[{nid}_b1]-{nid}_cs[{nid}_a1])/({nid}_b1-{nid}_a1)+({nid}_cs[{nid}_b2]-{nid}_cs[{nid}_a2])/({nid}_b2-{nid}_a2)))-{nid}_thr);",
             f"    {nid}_sp={nid}_z>20.0?{nid}_z:({nid}_z<-30.0?0.0:log(1.0+exp({nid}_z))); {nid}_rc=({nid}_sp*{nid}_ib)*{nid}_str*{nid}_bm[{nid}_k];",
             f"    {nid}_mc>0.00001?({nid}_u={nid}_rc/{nid}_mc; {nid}_th={nid}_u>10.0?1.0:({nid}_eu=exp(2.0*{nid}_u);({nid}_eu-1.0)/({nid}_eu+1.0)); {nid}_tc[{nid}_k]={nid}_mc*{nid}_th;):({nid}_tc[{nid}_k]=0.0;); {nid}_k+=1;);",
-            f"  loop(2, {nid}_sm[0]=0.0; {nid}_sm[{half_w}]=0.0; {nid}_k=1; loop({half_w-1}, {nid}_sm[{nid}_k]=0.25*{nid}_tc[{nid}_k-1]+0.5*{nid}_tc[{nid}_k]+0.25*{nid}_tc[{nid}_k+1]; {nid}_k+=1;); {nid}_k=1; loop({half_w-1}, {nid}_tc[{nid}_k]={nid}_sm[{nid}_k]; {nid}_k+=1;););",
-            f"  {nid}_k=1; loop({half_w-1}, {nid}_v={nid}_st[{nid}_k]; {nid}_t={nid}_tc[{nid}_k]; {nid}_v={nid}_t>{nid}_v?({nid}_ga*{nid}_v+(1.0-{nid}_ga)*{nid}_t):({nid}_gr*{nid}_v+(1.0-{nid}_gr)*{nid}_t); {nid}_st[{nid}_k]={nid}_v; {nid}_v>0.000001?wola_apply_gain_pair({st['fftL']},{st['fftR']},{nid}_k,{n_fft_w},exp(-{nid}_v*ALC_LN10_20)); {nid}_k+=1;);",
+            f"  loop(2, {nid}_sm[0]=0.0; {nid}_sm[{half_w}]=0.0; {nid}_k=1; loop({half_w - 1}, {nid}_sm[{nid}_k]=0.25*{nid}_tc[{nid}_k-1]+0.5*{nid}_tc[{nid}_k]+0.25*{nid}_tc[{nid}_k+1]; {nid}_k+=1;); {nid}_k=1; loop({half_w - 1}, {nid}_tc[{nid}_k]={nid}_sm[{nid}_k]; {nid}_k+=1;););",
+            f"  {nid}_k=1; loop({half_w - 1}, {nid}_v={nid}_st[{nid}_k]; {nid}_t={nid}_tc[{nid}_k]; {nid}_v={nid}_t>{nid}_v?({nid}_ga*{nid}_v+(1.0-{nid}_ga)*{nid}_t):({nid}_gr*{nid}_v+(1.0-{nid}_gr)*{nid}_t); {nid}_st[{nid}_k]={nid}_v; {nid}_v>0.000001?wola_apply_gain_pair({st['fftL']},{st['fftR']},{nid}_k,{n_fft_w},exp(-{nid}_v*ALC_LN10_20)); {nid}_k+=1;);",
         ]
         st["skip_ifft"] = False
         st["is_pair"] = False
@@ -155,7 +158,7 @@ class SubContourWienerRule:
         ms_mode = ctx.eval_val(ad["ms_mode"])
         c_side = ctx.eval_val(ad["side_contrast_pct"])
         mode_s = ctx.eval_val(ad["side_mode"])
-        mon_i = int(round(float(ctx.eval_val(ad["monitor"]).detach().item())))
+        mon_i = round(float(ctx.eval_val(ad["monitor"]).detach().item()))
         f_lo = torch.clamp(torch.minimum(f_lo_r, f_hi_r - 10.0), min=10.0)
         f_hi = torch.maximum(f_hi_r, f_lo + 10.0)
         fhz = tbl["fhz"][:k_cap].view(1, k_cap, 1)
@@ -173,7 +176,7 @@ class SubContourWienerRule:
 
         def _sc_ch(z_c: torch.Tensor, contr_p: torch.Tensor, m_val: torch.Tensor) -> torch.Tensor:
             zs = z_c[:, :k_cap, :]
-            pw = zs.real ** 2 + zs.imag ** 2
+            pw = zs.real**2 + zs.imag**2
             pw_f = pw.reshape(bs * k_cap, 1, t_len)
             m_sm = float((m_val >= 0.5).detach().item())
             ker = tbl["gauss_s"] if m_sm > 0.5 else tbl["gauss_p"]
@@ -183,20 +186,33 @@ class SubContourWienerRule:
             fgm = torch.sqrt(fg + 1e-24)
             den_l2 = (mw * bg).sum(dim=1, keepdim=True)
             b_rms = torch.sqrt(den_l2 / w_sum + 1e-24)
-            ref_sp = 0.88 * ((mw * bg * bgm).sum(dim=1, keepdim=True) / (den_l2 + 1e-24)) + 0.12 * b_rms + 1e-12
+            ref_sp = (
+                0.88 * ((mw * bg * bgm).sum(dim=1, keepdim=True) / (den_l2 + 1e-24))
+                + 0.12 * b_rms
+                + 1e-12
+            )
             rp = (bgm / ref_sp) ** 2
             pk_g = 1.54 if m_sm > 0.5 else 1.50
             span = 0.3803843 if m_sm > 0.5 else 1.0417379
             r_tm = torch.clamp(
                 0.50 * (fgm / (bgm + 0.12 * b_rms + 1e-12))
-                + 0.50 * (torch.sqrt((mw * fg).sum(dim=1, keepdim=True) / w_sum + 1e-24) / (b_rms + 1e-12)),
+                + 0.50
+                * (
+                    torch.sqrt((mw * fg).sum(dim=1, keepdim=True) / w_sum + 1e-24) / (b_rms + 1e-12)
+                ),
                 0.25,
                 6.0,
             )
-            gp = pk_g * (0.045 + 0.955 * (rp / (rp + 0.57 * 0.57))) * (1.0 if m_sm > 0.5 else torch.pow(r_tm, 1.80))
+            gp = (
+                pk_g
+                * (0.045 + 0.955 * (rp / (rp + 0.57 * 0.57)))
+                * (1.0 if m_sm > 0.5 else torch.pow(r_tm, 1.80))
+            )
             gp = torch.where(gp > 1.0, 1.0 + span * torch.tanh((gp - 1.0) / span), gp)
             gn = torch.clamp(
-                0.96 * (1.0 + 0.82 * ((0.44 * 0.44) / (rp + 0.44 * 0.44))) * (1.0 if m_sm > 0.5 else torch.pow(r_tm, -0.62)),
+                0.96
+                * (1.0 + 0.82 * ((0.44 * 0.44) / (rp + 0.44 * 0.44)))
+                * (1.0 if m_sm > 0.5 else torch.pow(r_tm, -0.62)),
                 0.58,
                 2.20,
             )
@@ -278,17 +294,19 @@ class SubContourWienerRule:
             f");"
         )
         flo_e, fhi_e = ctx.eel(ad["low_hz"]), ctx.eel(ad["high_hz"])
-        ctx.update_lines.extend([
-            f"  {nid}_cm = {ctx.eel(ad['contrast_pct'])}; {nid}_md = floor({ctx.eel(ad['mode'])} + 0.5); {nid}_gm = exp(({ctx.eel(ad['gain_db'])}) * ALC_LN10_20);",
-            f"  {nid}_ms = floor({ctx.eel(ad['ms_mode'])} + 0.5); {nid}_cs = {ctx.eel(ad['side_contrast_pct'])}; {nid}_mds = floor({ctx.eel(ad['side_mode'])} + 0.5); {nid}_mon = floor({ctx.eel(ad['monitor'])} + 0.5);",
-            f"  {nid}_dtm = ({hop_w} / sr_s) * 1000.0; {nid}_spg = 52.0 / {nid}_dtm; {nid}_ssg = 105.0 / {nid}_dtm; {nid}_sp = 0.0; {nid}_ss = 0.0; {nid}_j = 0;",
-            f"  loop({ker_len}, {nid}_d = {nid}_j - {rf_w}; {nid}_vp = exp(-0.5*({nid}_d/{nid}_spg)*({nid}_d/{nid}_spg)); {nid}_vs = exp(-0.5*({nid}_d/{nid}_ssg)*({nid}_d/{nid}_ssg)); {nid}_kp[{nid}_j] = {nid}_vp; {nid}_ks[{nid}_j] = {nid}_vs; {nid}_sp += {nid}_vp; {nid}_ss += {nid}_vs; {nid}_j += 1;);",
-            f"  {nid}_j = 0; loop({ker_len}, {nid}_kp[{nid}_j] /= {nid}_sp; {nid}_ks[{nid}_j] /= {nid}_ss; {nid}_j += 1;);",
-            f"  {nid}_flo = max(10.0, min({flo_e}, ({fhi_e}) - 10.0)); {nid}_fhi = max({fhi_e}, {nid}_flo + 10.0); {nid}_bhz = sr_s / {n_fft_w}; {nid}_kact = 0; {nid}_wsum = 0.0; {nid}_mw[0] = 0.0; {nid}_k = 1;",
-            f"  loop({k_cap - 1}, {nid}_fhz = {nid}_k * {nid}_bhz; {nid}_wl = max(0.0, min(1.0, ({nid}_fhz - 0.5*{nid}_flo) / max(1.5*{nid}_flo, 1.0))); {nid}_wh = max(0.0, min(1.0, (2.0*{nid}_fhi - {nid}_fhz) / max(1.5*{nid}_fhi, 1.0))); {nid}_mw[{nid}_k] = {nid}_wl * {nid}_wh; {nid}_mw[{nid}_k] > 0.0005 ? ({nid}_kact = {nid}_k + 1; {nid}_wsum += {nid}_mw[{nid}_k];); {nid}_k += 1;);",
-            f"  {nid}_wsum = max({nid}_wsum, 0.000001);",
-            f"  {nid}_act = ({nid}_mon == 2 || abs({nid}_gm - 1.0) > 0.00001 || abs({nid}_cm) > 0.001 || ({nid}_ms == 1 && abs({nid}_cs) > 0.001));",
-        ])
+        ctx.update_lines.extend(
+            [
+                f"  {nid}_cm = {ctx.eel(ad['contrast_pct'])}; {nid}_md = floor({ctx.eel(ad['mode'])} + 0.5); {nid}_gm = exp(({ctx.eel(ad['gain_db'])}) * ALC_LN10_20);",
+                f"  {nid}_ms = floor({ctx.eel(ad['ms_mode'])} + 0.5); {nid}_cs = {ctx.eel(ad['side_contrast_pct'])}; {nid}_mds = floor({ctx.eel(ad['side_mode'])} + 0.5); {nid}_mon = floor({ctx.eel(ad['monitor'])} + 0.5);",
+                f"  {nid}_dtm = ({hop_w} / sr_s) * 1000.0; {nid}_spg = 52.0 / {nid}_dtm; {nid}_ssg = 105.0 / {nid}_dtm; {nid}_sp = 0.0; {nid}_ss = 0.0; {nid}_j = 0;",
+                f"  loop({ker_len}, {nid}_d = {nid}_j - {rf_w}; {nid}_vp = exp(-0.5*({nid}_d/{nid}_spg)*({nid}_d/{nid}_spg)); {nid}_vs = exp(-0.5*({nid}_d/{nid}_ssg)*({nid}_d/{nid}_ssg)); {nid}_kp[{nid}_j] = {nid}_vp; {nid}_ks[{nid}_j] = {nid}_vs; {nid}_sp += {nid}_vp; {nid}_ss += {nid}_vs; {nid}_j += 1;);",
+                f"  {nid}_j = 0; loop({ker_len}, {nid}_kp[{nid}_j] /= {nid}_sp; {nid}_ks[{nid}_j] /= {nid}_ss; {nid}_j += 1;);",
+                f"  {nid}_flo = max(10.0, min({flo_e}, ({fhi_e}) - 10.0)); {nid}_fhi = max({fhi_e}, {nid}_flo + 10.0); {nid}_bhz = sr_s / {n_fft_w}; {nid}_kact = 0; {nid}_wsum = 0.0; {nid}_mw[0] = 0.0; {nid}_k = 1;",
+                f"  loop({k_cap - 1}, {nid}_fhz = {nid}_k * {nid}_bhz; {nid}_wl = max(0.0, min(1.0, ({nid}_fhz - 0.5*{nid}_flo) / max(1.5*{nid}_flo, 1.0))); {nid}_wh = max(0.0, min(1.0, (2.0*{nid}_fhi - {nid}_fhz) / max(1.5*{nid}_fhi, 1.0))); {nid}_mw[{nid}_k] = {nid}_wl * {nid}_wh; {nid}_mw[{nid}_k] > 0.0005 ? ({nid}_kact = {nid}_k + 1; {nid}_wsum += {nid}_mw[{nid}_k];); {nid}_k += 1;);",
+                f"  {nid}_wsum = max({nid}_wsum, 0.000001);",
+                f"  {nid}_act = ({nid}_mon == 2 || abs({nid}_gm - 1.0) > 0.00001 || abs({nid}_cm) > 0.001 || ({nid}_ms == 1 && abs({nid}_cs) > 0.001));",
+            ]
+        )
         st["hop_lines"] = [
             f"  {st['hc']} = 0;",
             f"  wola_pack_real_pair({st['fftL']}, {st['inL']}, {st['inR']}, {st['win']}, {st['ip']}, {n_fft_w}, {st['rmask']});",
@@ -305,7 +323,7 @@ class SubContourWienerRule:
             f"    {nid}_comp_ch({nid}_re0, {nid}_im0, {nid}_pw0, {nid}_fc, {nid}_cm, {nid}_md, {nid}_gm, {nid}_mon, 0);",
             f"    {nid}_comp_ch({nid}_re1, {nid}_im1, {nid}_pw1, {nid}_fc, ({nid}_ms==1)?{nid}_cs:{nid}_cm, ({nid}_ms==1)?{nid}_mds:{nid}_md, {nid}_gm, {nid}_mon, 1);",
             f"    fft_ipermute({st['fftL']}, {n_fft_w}); ifft({st['fftL']}, {n_fft_w});",
-            f"  );",
+            "  );",
         ]
         st["skip_ifft"] = True
         st["act_var"] = f"{nid}_act"

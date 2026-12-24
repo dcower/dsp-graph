@@ -1,4 +1,5 @@
 """Domain-organized Alchemist 2.0 plugin catalog (30 / 30 plugins)."""
+
 from __future__ import annotations
 
 from dsp_graph.core.registry import (
@@ -41,9 +42,9 @@ def load_all_plugins() -> tuple[str, ...]:
 
 __all__ = [
     "PLUGIN_REGISTRY",
-    "load_all_plugins",
-    "list_plugins",
-    "get_plugin",
-    "build_plugin",
     "build_all_plugins",
+    "build_plugin",
+    "get_plugin",
+    "list_plugins",
+    "load_all_plugins",
 ]

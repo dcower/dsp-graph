@@ -22,6 +22,8 @@ jobs:
         run: |
           uv venv
           uv pip install -e ".[audio,dev]"
+      - name: Lint with ruff
+        run: .venv/bin/ruff check src tests examples
       - name: Verify CLI & JSFX drift
         run: |
           .venv/bin/dsp-graph list

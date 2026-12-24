@@ -1,4 +1,5 @@
 """Core parameter specifications and scalar expression AST (`Val`)."""
+
 from __future__ import annotations
 
 import math
@@ -35,7 +36,9 @@ class Param:
         if float(self.lo) > float(self.hi):
             raise ValueError(f"Param {self.key}: lo={self.lo} > hi={self.hi}")
         if not (float(self.lo) - 1e-6 <= float(self.default) <= float(self.hi) + 1e-6):
-            raise ValueError(f"Param {self.key}: default={self.default} outside [{self.lo}, {self.hi}]")
+            raise ValueError(
+                f"Param {self.key}: default={self.default} outside [{self.lo}, {self.hi}]"
+            )
         if self.torch_lo is not None and float(self.torch_lo) < float(self.lo) - 1e-6:
             raise ValueError(f"Param {self.key}: torch_lo={self.torch_lo} < lo={self.lo}")
         if self.torch_hi is not None and float(self.torch_hi) > float(self.hi) + 1e-6:
@@ -67,28 +70,28 @@ class Val:
     op: str
     args: tuple[Any, ...] = ()
 
-    def __add__(self, other: Val | float | int) -> Val:
+    def __add__(self, other: Val | float) -> Val:
         return Val("add", (self, _as_val(other)))
 
-    def __radd__(self, other: Val | float | int) -> Val:
+    def __radd__(self, other: Val | float) -> Val:
         return Val("add", (_as_val(other), self))
 
-    def __sub__(self, other: Val | float | int) -> Val:
+    def __sub__(self, other: Val | float) -> Val:
         return Val("sub", (self, _as_val(other)))
 
-    def __rsub__(self, other: Val | float | int) -> Val:
+    def __rsub__(self, other: Val | float) -> Val:
         return Val("sub", (_as_val(other), self))
 
-    def __mul__(self, other: Val | float | int) -> Val:
+    def __mul__(self, other: Val | float) -> Val:
         return Val("mul", (self, _as_val(other)))
 
-    def __rmul__(self, other: Val | float | int) -> Val:
+    def __rmul__(self, other: Val | float) -> Val:
         return Val("mul", (_as_val(other), self))
 
-    def __truediv__(self, other: Val | float | int) -> Val:
+    def __truediv__(self, other: Val | float) -> Val:
         return Val("div", (self, _as_val(other)))
 
-    def __rtruediv__(self, other: Val | float | int) -> Val:
+    def __rtruediv__(self, other: Val | float) -> Val:
         return Val("div", (_as_val(other), self))
 
     def __neg__(self) -> Val:
