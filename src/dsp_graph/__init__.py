@@ -56,6 +56,8 @@ from dsp_graph.passes import (
     fuse_lti_chains,
 )
 
+__version__ = "0.1.0"
+
 __all__ = [
     "OP_REGISTRY",
     "PLUGIN_REGISTRY",
@@ -70,6 +72,7 @@ __all__ = [
     "PluginEntry",
     "Signal",
     "Val",
+    "__version__",
     "batch_parallel_env_followers",
     "build_all_plugins",
     "build_plugin",

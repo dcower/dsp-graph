@@ -8,21 +8,23 @@ from typing import Any
 import torch
 import torch.nn.functional as F
 
-from dsp_graph._core_helpers.diff_ar_ops import (
-    cytomic_hp2_freqz,
-    cytomic_lp2_freqz,
-    downsample_fir,
-    frame_ar_env,
-    get_fft_trigs,
-    get_kaiser_os_filter,
-    next_fft_size,
-    soft_knee_clip,
-    upsample_fir,
-)
 from dsp_graph.core.expr_lower import fmt_num
 from dsp_graph.core.graph import DspNode, Signal
 from dsp_graph.core.params import Val, _as_val
 from dsp_graph.core.registry import register_op
+from dsp_graph.kernels.ar_env import frame_ar_env
+from dsp_graph.kernels.freqz import (
+    cytomic_hp2_freqz,
+    cytomic_lp2_freqz,
+    get_fft_trigs,
+    next_fft_size,
+)
+from dsp_graph.kernels.shapers import (
+    downsample_fir,
+    get_kaiser_os_filter,
+    soft_knee_clip,
+    upsample_fir,
+)
 from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
 from dsp_graph.passes.eel_allocator import next_pow2
 
@@ -326,7 +328,7 @@ class RaisedCosineSmoothHandler(BaseOpHandler):
         sufs = [
             "" if len(in_tup) == 1 else ("_l" if ci == 0 else "_r") for ci in range(len(in_tup))
         ]
-        for suf, iv in zip(sufs, in_tup):
+        for suf, iv in zip(sufs, in_tup, strict=True):
             rb = ctx.mem.alloc(rsz)
             ctx.extra_init_lines.append(
                 f"{nid}_rb{suf} = {rb}; {nid}_k = 0; loop({rsz}, {nid}_rb{suf}[{nid}_k] = {init_v}; {nid}_k += 1;);"
@@ -341,7 +343,7 @@ class RaisedCosineSmoothHandler(BaseOpHandler):
         ctx.sample_lines.append(f"  {nid}_i = ({nid}_i + 1) & {rmask};")
         b_raw = ctx.eel(ad["blend_raw"]) if "blend_raw" in ad else None
         outs: list[str] = []
-        for suf, iv in zip(sufs, in_tup):
+        for suf, iv in zip(sufs, in_tup, strict=True):
             ov = f"rc_{nid}{suf}"
             outs.append(ov)
             if b_raw is not None:

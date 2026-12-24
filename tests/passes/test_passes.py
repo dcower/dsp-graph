@@ -154,7 +154,7 @@ def test_pdc_align_analysis_and_branch_emission() -> None:
         output=graph.output,
         pdc_samples=99,
     )
-    with pytest.raises(ValueError, match="output.pdc=12 != pdc_samples=99"):
+    with pytest.raises(ValueError, match=r"output\.pdc=12 != pdc_samples=99"):
         analyze_pdc(bad_graph)
 
     # emit_bypass_ring static & dynamic forms

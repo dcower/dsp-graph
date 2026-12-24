@@ -2,20 +2,13 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
-
 import pytest
 import torch
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if str(REPO_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "src"))
-
-from _dsp_graph_fixtures import PLUGIN_CONFIGS, SR, make_sc_audio, make_test_audio
+from _fixtures_audio import SR, make_sc_audio, make_test_audio
+from _fixtures_plugins import PLUGIN_CONFIGS
 
 import dsp_graph as dg
-from dsp_graph._core_helpers import dsp_plugin_spec as dps
+from dsp_graph import spec as dps
 from dsp_graph.plugins import load_all_plugins
 
 
@@ -34,7 +27,7 @@ def test_plugin_torch_forward_backward(plugin_name: str) -> None:
     orig_spec = dps.DSP_PLUGIN_SPECS[f"alchemist/{plugin_name}"]
     gen_spec = gr.to_plugin_spec()
     assert len(gen_spec.sliders) == len(orig_spec.sliders)
-    for gs, ss in zip(gen_spec.sliders, orig_spec.sliders):
+    for gs, ss in zip(gen_spec.sliders, orig_spec.sliders, strict=True):
         assert gs.idx == ss.idx and gs.key == ss.key
         assert abs(gs.min_val - ss.min_val) < 1e-4 and abs(gs.max_val - ss.max_val) < 1e-4
         assert abs(gs.default - ss.default) < 1e-4

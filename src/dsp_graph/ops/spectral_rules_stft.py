@@ -7,14 +7,11 @@ from typing import Any
 import torch
 import torch.nn.functional as F
 
-from dsp_graph._core_helpers.diff_ar_ops import ar_env
 from dsp_graph.core.graph import DspNode
+from dsp_graph.kernels.ar_env import ar_env
 from dsp_graph.ops.base import JsfxEmitContext, TorchLowerContext
-from dsp_graph.ops.spectral_wola import (
-    INV_LN2,
-    LN10_20,
-    register_spectral_rule,
-)
+from dsp_graph.ops.spectral_tables import INV_LN2, LN10_20
+from dsp_graph.ops.spectral_wola import register_spectral_rule
 from dsp_graph.passes.eel_allocator import next_pow2
 
 

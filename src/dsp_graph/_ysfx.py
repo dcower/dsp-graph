@@ -110,10 +110,10 @@ def _get_lib(lib_path: str | Path | None = None) -> ctypes.CDLL:
             else f"{_default_lib_name()} (set DSP_GRAPH_YSFX_LIB or run native/ysfx_bridge/build.sh)"
         )
         raise FileNotFoundError(f"libysfx_bridge not found: {hint}")
-    if _LIB_INSTANCE is not None and lib_path is None and _LIB_INSTANCE_PATH == resolved:
+    if _LIB_INSTANCE is not None and lib_path is None and resolved == _LIB_INSTANCE_PATH:
         return _LIB_INSTANCE
     with _INIT_LOCK:
-        if _LIB_INSTANCE is not None and lib_path is None and _LIB_INSTANCE_PATH == resolved:
+        if _LIB_INSTANCE is not None and lib_path is None and resolved == _LIB_INSTANCE_PATH:
             return _LIB_INSTANCE
         lib = _bind_lib_signatures(ctypes.CDLL(str(resolved)))
         if lib_path is None:
@@ -140,11 +140,8 @@ def _resolve_jsfx_and_root(
     if p.is_file():
         rp = p.resolve()
         for rr in roots:
-            try:
-                rp.relative_to(rr)
+            if rp.is_relative_to(rr):
                 return rp, rr
-            except ValueError:
-                continue
         return rp, (roots[0] if roots else rp.parent)
 
     for rr in roots:
@@ -332,7 +329,7 @@ class JSFXProcessor:
             self._lib.ysfx_bridge_destroy(handle)
             self._handle = None
 
-    def __enter__(self) -> JSFXProcessor:  # noqa: PYI034
+    def __enter__(self) -> JSFXProcessor:
         return self
 
     def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
@@ -360,7 +357,7 @@ class JSFXChain:
         for proc in self.processors:
             proc.close()
 
-    def __enter__(self) -> JSFXChain:  # noqa: PYI034
+    def __enter__(self) -> JSFXChain:
         return self
 
     def __exit__(self, exc_type: object, exc: object, tb: object) -> None:

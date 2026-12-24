@@ -8,8 +8,8 @@ from typing import Any
 
 import torch
 
-from dsp_graph._core_helpers.diff_ar_ops import fast_tanh
 from dsp_graph.core.params import Val
+from dsp_graph.kernels.shapers import fast_tanh
 
 _SCALAR_CACHE: dict[tuple[str, float], Any] = {}
 

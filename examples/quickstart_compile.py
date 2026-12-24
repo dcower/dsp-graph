@@ -79,7 +79,7 @@ def main() -> int:
     learned = (
         student.to_param_dict()
         if hasattr(student, "to_param_dict")
-        else dict(zip(student.keys, student.to_sliders()))
+        else dict(zip(student.keys, student.to_sliders(), strict=True))
     )
     print(
         f"dsp-graph quickstart OK | loss: {loss_0:.3e} -> {loss_n:.3e} | learned={ {k: round(float(v), 2) for k, v in learned.items()} }"

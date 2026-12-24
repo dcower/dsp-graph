@@ -45,7 +45,7 @@ class Param:
             raise ValueError(f"Param {self.key}: torch_hi={self.torch_hi} > hi={self.hi}")
 
     def to_slider_spec(self) -> Any:
-        from dsp_graph._core_helpers.dsp_plugin_spec import SliderSpec
+        from dsp_graph.spec.models import SliderSpec
 
         return SliderSpec(
             idx=int(self.idx),

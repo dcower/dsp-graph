@@ -7,18 +7,18 @@ from typing import Any
 
 import torch
 
-from dsp_graph._core_helpers.bounded_param import BoundedParamModule
-from dsp_graph._core_helpers.diff_ar_ops import next_fft_size
-from dsp_graph._core_helpers.dsp_plugin_spec import DspPluginSpec
 from dsp_graph.core.expr_lower import eval_val_torch
 from dsp_graph.core.graph import DspGraph, DspNode
 from dsp_graph.core.registry import get_op_handler
+from dsp_graph.kernels.bounded_param import BoundedParamModule
+from dsp_graph.kernels.freqz import next_fft_size
 from dsp_graph.ops.base import TorchLowerContext
 from dsp_graph.passes.env_batching import (
     BatchedEnvPlan,
     batch_parallel_env_followers,
 )
 from dsp_graph.passes.lti_fusion import FusedLTIPlan, fuse_lti_chains
+from dsp_graph.spec.models import DspPluginSpec
 
 
 class CompiledDspModule(BoundedParamModule):

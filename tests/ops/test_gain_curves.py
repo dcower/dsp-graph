@@ -8,7 +8,8 @@ import pytest
 import torch
 
 import dsp_graph as dg
-from dsp_graph.ops.gain_curves import GAIN_CURVES, _soft_knee_expand_db, _soft_knee_gr_db
+from dsp_graph.ops.gain_curves import GAIN_CURVES
+from dsp_graph.ops.gain_curves_dyn import _soft_knee_expand_db, _soft_knee_gr_db
 from dsp_graph.passes.eel_allocator import lint_eel_case_collisions
 
 SR = 44100

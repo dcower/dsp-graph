@@ -6,18 +6,17 @@ import math
 from collections.abc import Sequence
 from typing import Any
 
-from dsp_graph._core_helpers.diff_ar_ops import (
-    apply_os2x,
-    downsample_fir,
-    get_fft_trigs,
-    get_kaiser_os_filter,
-    next_fft_size,
-    upsample_fir,
-)
 from dsp_graph.core.expr_lower import fmt_num
 from dsp_graph.core.graph import DspGraph, DspNode, Signal
 from dsp_graph.core.params import Val
 from dsp_graph.core.registry import get_op_handler, register_op
+from dsp_graph.kernels.freqz import get_fft_trigs, next_fft_size
+from dsp_graph.kernels.shapers import (
+    apply_os2x,
+    downsample_fir,
+    get_kaiser_os_filter,
+    upsample_fir,
+)
 from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
 from dsp_graph.ops.waveshapers import emit_shaper_jsfx
 
@@ -222,14 +221,23 @@ class OversampleHandler(BaseOpHandler):
                 if len(inps_t[0]) == 1:
                     ov = f"v_{sn.id}"
                     sub_loc.append(ov)
-                    terms = [f"({ctx.eel(w_e)}) * {ti[0]}" for ti, w_e in zip(inps_t, weights)]
+                    terms = [
+                        f"({ctx.eel(w_e)}) * {ti[0]}"
+                        for ti, w_e in zip(inps_t, weights, strict=True)
+                    ]
                     sub_body.append(f"  {ov} = {' + '.join(terms)};")
                     sub_vars[(sn.id, 0)] = (ov,)
                 else:
                     ol_, or__ = f"v_{sn.id}_l", f"v_{sn.id}_r"
                     sub_loc.extend([ol_, or__])
-                    tl = [f"({ctx.eel(w_e)}) * {ti[0]}" for ti, w_e in zip(inps_t, weights)]
-                    tr = [f"({ctx.eel(w_e)}) * {ti[1]}" for ti, w_e in zip(inps_t, weights)]
+                    tl = [
+                        f"({ctx.eel(w_e)}) * {ti[0]}"
+                        for ti, w_e in zip(inps_t, weights, strict=True)
+                    ]
+                    tr = [
+                        f"({ctx.eel(w_e)}) * {ti[1]}"
+                        for ti, w_e in zip(inps_t, weights, strict=True)
+                    ]
                     sub_body.append(f"  {ol_} = {' + '.join(tl)}; {or__} = {' + '.join(tr)};")
                     sub_vars[(sn.id, 0)] = (ol_, or__)
             else:
@@ -345,7 +353,7 @@ class OversampleHandler(BaseOpHandler):
                 weights = sad["weights"]
                 terms = [
                     f"({ctx.eel(w_e)}) * {sub_vars[(sr_ref.node_id, sr_ref.port)]}"
-                    for sr_ref, w_e in zip(sn.inputs, weights)
+                    for sr_ref, w_e in zip(sn.inputs, weights, strict=True)
                 ]
                 ov = f"v_{sn.id}"
                 sub_locals.append(ov)

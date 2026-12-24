@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -10,14 +9,8 @@ from typing import Any
 import numpy as np
 import pytest
 import torch
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if str(REPO_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "src"))
-
-from _dsp_graph_fixtures import (
+from _fixtures_audio import (
     JSFX_ORIG_DIR,
-    PLUGIN_CONFIGS,
     SR,
     align_pdc,
     best_corr_and_mae,
@@ -26,9 +19,10 @@ from _dsp_graph_fixtures import (
     make_test_audio,
     run_jsfx,
 )
+from _fixtures_plugins import PLUGIN_CONFIGS
 
 import dsp_graph as dg
-from dsp_graph._core_helpers import dsp_plugin_spec as dps
+from dsp_graph import spec as dps
 from dsp_graph._ysfx import is_ysfx_available
 from dsp_graph.passes.eel_allocator import lint_eel_case_collisions
 from dsp_graph.plugins import load_all_plugins

@@ -13,8 +13,8 @@ from dsp_graph.ops.gain_curves import per_ch, register_gain_curve
 
 
 def _t_opto_macro_gr(
-    n: DspNode, ad: Mapping[str, Any], e: Any, dbs: float, ctx: TorchLowerContext
-) -> Any:
+    n: DspNode, ad: Mapping[str, Any], e: torch.Tensor, dbs: float, ctx: TorchLowerContext
+) -> torch.Tensor:
     del n, dbs
     thr = ctx.eval_val(ad["thr"])
     min_gr = ctx.eval_val(ad["min_gr"])
@@ -38,8 +38,8 @@ def _j_opto_macro_gr(n: DspNode, ad: Mapping[str, Any], ctx: JsfxEmitContext) ->
 
 
 def _t_inv_ceil_gr(
-    n: DspNode, ad: Mapping[str, Any], e: Any, dbs: float, ctx: TorchLowerContext
-) -> Any:
+    n: DspNode, ad: Mapping[str, Any], e: torch.Tensor, dbs: float, ctx: TorchLowerContext
+) -> torch.Tensor:
     del n, dbs
     cv = ctx.eval_val(ad["ceil"])
     return torch.where(e > cv, cv / e.clamp(min=1e-6), torch.ones_like(e))
@@ -58,7 +58,9 @@ def _j_inv_ceil_gr(n: DspNode, ad: Mapping[str, Any], ctx: JsfxEmitContext) -> N
     ctx.set_vars(n, tuple(outs))
 
 
-def _t_max_ch(n: DspNode, ad: Mapping[str, Any], e: Any, dbs: float, ctx: TorchLowerContext) -> Any:
+def _t_max_ch(
+    n: DspNode, ad: Mapping[str, Any], e: torch.Tensor, dbs: float, ctx: TorchLowerContext
+) -> torch.Tensor:
     del n, ad, dbs, ctx
     return torch.maximum(e[:, 0], e[:, 1]).unsqueeze(1)
 
@@ -72,8 +74,8 @@ def _j_max_ch(n: DspNode, ad: Mapping[str, Any], ctx: JsfxEmitContext) -> None:
 
 
 def _t_adl_det_link(
-    n: DspNode, ad: Mapping[str, Any], e: Any, dbs: float, ctx: TorchLowerContext
-) -> Any:
+    n: DspNode, ad: Mapping[str, Any], e: torch.Tensor, dbs: float, ctx: TorchLowerContext
+) -> torch.Tensor:
     del dbs
     tp_ms = ctx.get_sig(n.inputs[1])
     ch_lk = ctx.eval_val(ad["ch_link"])
@@ -119,8 +121,8 @@ def _j_adl_det_link(n: DspNode, ad: Mapping[str, Any], ctx: JsfxEmitContext) -> 
 
 
 def _t_coh_alpha(
-    n: DspNode, ad: Mapping[str, Any], e: Any, dbs: float, ctx: TorchLowerContext
-) -> Any:
+    n: DspNode, ad: Mapping[str, Any], e: torch.Tensor, dbs: float, ctx: TorchLowerContext
+) -> torch.Tensor:
     del n, dbs
     g_min = ctx.eval_val(ad["g_min"])
     wet = ctx.eval_val(ad.get("wet", 1.0))

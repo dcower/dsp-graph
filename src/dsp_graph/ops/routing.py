@@ -296,7 +296,7 @@ class ParallelSumOp(BaseOpHandler):
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
         weights = node.attr("weights", ())
         acc = ctx.get_sig(node.inputs[0]) * ctx.eval_val(weights[0])
-        for s_ref, w_expr in zip(node.inputs[1:], weights[1:]):
+        for s_ref, w_expr in zip(node.inputs[1:], weights[1:], strict=True):
             acc = acc + ctx.get_sig(s_ref) * ctx.eval_val(w_expr)
         ctx.set_out(node, acc)
 
@@ -306,7 +306,7 @@ class ParallelSumOp(BaseOpHandler):
         weights = node.attr("weights", ())
         if node.outputs[0].channels in ("ctrl_mono", "mono"):
             m_terms: list[str] = []
-            for s_ref, w_expr in zip(node.inputs, weights):
+            for s_ref, w_expr in zip(node.inputs, weights, strict=True):
                 vt = ctx.get_vars(s_ref)
                 m_terms.append(f"({ctx.eel(w_expr)}) * {vt[0]}")
             ov = f"ps_{nid}"
@@ -315,7 +315,7 @@ class ParallelSumOp(BaseOpHandler):
         else:
             l_terms: list[str] = []
             r_terms: list[str] = []
-            for bi, (s_ref, w_expr) in enumerate(zip(node.inputs, weights)):
+            for bi, (s_ref, w_expr) in enumerate(zip(node.inputs, weights, strict=True)):
                 al, ar = emit_pdc_align(ctx, s_ref, tgt_pdc, f"{nid}_b{bi}")
                 w_e = ctx.eel(w_expr)
                 l_terms.append(f"({w_e}) * {al}")

@@ -8,25 +8,30 @@ from typing import Any
 import torch
 import torch.nn.functional as F
 
-from dsp_graph._core_helpers.diff_ar_ops import fast_tanh
 from dsp_graph.core.expr_lower import fmt_num
 from dsp_graph.core.graph import DspNode, Signal
 from dsp_graph.core.registry import register_op
+from dsp_graph.kernels.shapers import fast_tanh
 from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
 
-_TorchRatioFn = Callable[[Any, Any, Mapping[str, Any], TorchLowerContext], Any]
+_TorchRatioFn = Callable[
+    [torch.Tensor, torch.Tensor, Mapping[str, Any], TorchLowerContext], torch.Tensor
+]
 _JsfxRatioFn = Callable[[str, str, str, str, Mapping[str, Any], JsfxEmitContext], None]
 
 RATIO_CURVES: dict[str, tuple[_TorchRatioFn, _JsfxRatioFn]] = {}
 
 
 def register_ratio_curve(name: str, torch_fn: _TorchRatioFn, jsfx_fn: _JsfxRatioFn) -> None:
+    """Register a dual-backend ``RatioCurve`` implementation under ``name``."""
     if name in RATIO_CURVES:
         raise ValueError(f"Duplicate RatioCurve registration: {name!r}")
     RATIO_CURVES[name] = (torch_fn, jsfx_fn)
 
 
-def _t_corr_guard(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_corr_guard(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     r_min = ctx.eval_val(ad["min_corr"])
     g_min = ctx.eval_val(ad["min_gain"])
     ratio_max = (1.0 - r_min) / torch.clamp(1.0 + r_min, min=1e-4)
@@ -53,7 +58,9 @@ def _j_corr_guard(
     )
 
 
-def _t_corr_ramp(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_corr_ramp(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     lo = ctx.eval_val(ad["lo"])
     span = ctx.eval_val(ad.get("span", 0.28))
     corr = (sa - sb) / torch.clamp(sa + sb, min=1e-10)
@@ -72,7 +79,9 @@ def _j_corr_ramp(
     )
 
 
-def _t_ms_db_ramp(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_ms_db_ramp(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     thr_db = ctx.eval_val(ad["thr_db"])
     span_db = ctx.eval_val(ad.get("span_db", 3.2))
     ratio_db = 10.0 * torch.log10((sb + 1e-12) / (sa + 1e-12))
@@ -91,7 +100,9 @@ def _j_ms_db_ramp(
     )
 
 
-def _t_db_diff_smoothstep(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_db_diff_smoothstep(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     off = ctx.eval_val(ad["offset_db"])
     w = ctx.eval_val(ad.get("width_db", 3.0))
     diff = 10.0 * torch.log10(sa.clamp(min=1e-12)) - 10.0 * torch.log10(sb.clamp(min=1e-12))
@@ -118,7 +129,9 @@ def _j_db_diff_smoothstep(
         ctx.sample_lines.append(f"  {ov} = {core};")
 
 
-def _t_onset_db(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_onset_db(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     thr_db = ctx.eval_val(ad["thr_db"])
     slp = ctx.eval_val(ad.get("slope", 0.48))
     mdb = ctx.eval_val(ad["max_db"])
@@ -140,7 +153,9 @@ def _j_onset_db(
     )
 
 
-def _t_sust_gate(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_sust_gate(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     del ad, ctx
     return torch.clamp((sa / torch.clamp(sb * 0.85, min=1e-6)) - 0.20, 0.0, 0.8) * 1.25
 
@@ -154,7 +169,9 @@ def _j_sust_gate(
     )
 
 
-def _t_sust_tail_db(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_sust_tail_db(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     diff_db = 10.0 * torch.log10((sa + 1e-12) / (sb + 1e-12))
     return ctx.eval_val(ad["sust_db"]) * fast_tanh(F.relu(diff_db + 1.0) / 4.0)
 
@@ -170,7 +187,9 @@ def _j_sust_tail_db(
     )
 
 
-def _t_weighted_amp(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_weighted_amp(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     wa = ctx.eval_val(ad.get("wa", 1.0))
     wb = ctx.eval_val(ad.get("wb", 1.0))
     return torch.sqrt(torch.clamp(wa * sa + wb * sb, min=1e-12))
@@ -185,7 +204,9 @@ def _j_weighted_amp(
     ctx.sample_lines.append(f"  {ov} = sqrt(max(0.000000000001, {wa} * {sa} + {wb} * {sb}));")
 
 
-def _t_ms_weighted_amp(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_ms_weighted_amp(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     sk = ctx.eval_val(ad.get("side_k", 1.0))
     return torch.sqrt(torch.clamp(sa * sa + (sk * sb) * (sk * sb), min=1e-12))
 
@@ -200,7 +221,9 @@ def _j_ms_weighted_amp(
     )
 
 
-def _t_lfo_stab_gain(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_lfo_stab_gain(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     dband = ctx.eval_val(ad["deadband_db"])
     mup = ctx.eval_val(ad["max_up_db"])
     mdn = ctx.eval_val(ad["max_dn_db"])
@@ -225,7 +248,9 @@ def _j_lfo_stab_gain(
     )
 
 
-def _t_crest_spike(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_crest_spike(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     del ad, ctx
     return torch.clamp((sa / torch.sqrt(sb + 1e-12).clamp(min=1e-5) - 1.6) * 0.45, 0.0, 1.0)
 
@@ -239,7 +264,9 @@ def _j_crest_spike(
     )
 
 
-def _t_trig_ratio(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_trig_ratio(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     del ctx
     offset = float(ad.get("offset", -1.50))
     scale = float(ad.get("scale", 0.85))
@@ -257,7 +284,9 @@ def _j_trig_ratio(
     )
 
 
-def _t_adl_u_crest(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_adl_u_crest(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     del ad, ctx
     return (sa / (torch.sqrt(sb.clamp(min=1e-12)) + 1e-6) - 2.2387) * 0.7637
 
@@ -271,7 +300,9 @@ def _j_adl_u_crest(
     )
 
 
-def _t_adl_gamma_sub(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_adl_gamma_sub(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     del ad, ctx
     return torch.where(sb > 0.001, torch.clamp(sa / (sb + 1e-6), max=1.0), torch.zeros_like(sb))
 
@@ -283,7 +314,9 @@ def _j_adl_gamma_sub(
     ctx.sample_lines.append(f"  {ov} = {sb} > 0.001 ? min(1.0, {sa} / ({sb} + 0.000001)) : 0.0;")
 
 
-def _t_adl_beta_blend(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_adl_beta_blend(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     del ad, ctx
     u = torch.clamp(torch.maximum(sa, (sb - 0.38) * 4.0), 0.0, 1.0)
     return u * u * (3.0 - 2.0 * u)
@@ -297,7 +330,9 @@ def _j_adl_beta_blend(
     ctx.sample_lines.append(f"  {ov} = {nid}_ur * {nid}_ur * (3.0 - 2.0 * {nid}_ur);")
 
 
-def _t_add(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_add(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     return ctx.eval_val(ad.get("wa", 1.0)) * sa + ctx.eval_val(ad.get("wb", 1.0)) * sb
 
 
@@ -310,7 +345,9 @@ def _j_add(
     ctx.sample_lines.append(f"  {ov} = {wa} * {sa} + {wb} * {sb};")
 
 
-def _t_lerp_gain(sa: Any, sb: Any, ad: Mapping[str, Any], ctx: TorchLowerContext) -> Any:
+def _t_lerp_gain(
+    sa: torch.Tensor, sb: torch.Tensor, ad: Mapping[str, Any], ctx: TorchLowerContext
+) -> torch.Tensor:
     return 1.0 + (ctx.eval_val(ad.get("amt", 1.0)) * sa) * (sb - 1.0)
 
 

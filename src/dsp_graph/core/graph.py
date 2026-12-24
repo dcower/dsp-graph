@@ -6,8 +6,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from dsp_graph._core_helpers.dsp_plugin_spec import DspPluginSpec
 from dsp_graph.core.params import Param, Val, _as_val, p_param, p_ref
+from dsp_graph.spec.models import DspPluginSpec
 
 VALID_CHANNELS = frozenset(
     {"mono", "stereo", "ms", "ctrl_mono", "ctrl_stereo", "spec_stereo", "spec_ctrl"}
@@ -118,7 +118,7 @@ class DspGraph:
         js_path: str | None = None,
         module_names: tuple[str, ...] = (),
     ) -> DspPluginSpec:
-        """Auto-export SSOT `DspPluginSpec` matching `_core_helpers/dsp_plugin_spec.py`."""
+        """Auto-export SSOT `DspPluginSpec` matching `dsp_graph.spec.DspPluginSpec`."""
         return DspPluginSpec(
             js_path=js_path or self.js_path,
             sliders=tuple(p.to_slider_spec() for p in self.params),

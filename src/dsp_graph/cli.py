@@ -141,7 +141,7 @@ def _cmd_inspect(args: argparse.Namespace) -> int:
 
 
 def _cmd_audit(args: argparse.Namespace) -> int:
-    from dsp_graph._core_helpers import dsp_plugin_spec as dps
+    from dsp_graph import spec as dps
 
     _load_plugins()
     graphs = build_all_plugins()
@@ -159,7 +159,7 @@ def _cmd_audit(args: argparse.Namespace) -> int:
             if len(gspec.sliders) != len(ospec.sliders):
                 errors.append(f"{nm}: slider count {len(gspec.sliders)} != {len(ospec.sliders)}")
             else:
-                for gs, os_ in zip(gspec.sliders, ospec.sliders):
+                for gs, os_ in zip(gspec.sliders, ospec.sliders, strict=True):
                     if gs.idx != os_.idx or gs.key != os_.key:
                         errors.append(f"{nm}: slider {gs.idx} key {gs.key} != {os_.key}")
                         break

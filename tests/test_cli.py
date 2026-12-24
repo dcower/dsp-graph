@@ -7,11 +7,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[1]
-if str(REPO_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "src"))
-
 from dsp_graph.cli import main as cli_main
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_cli_commands() -> None:

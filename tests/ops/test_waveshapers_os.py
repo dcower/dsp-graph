@@ -8,7 +8,7 @@ import pytest
 import torch
 
 import dsp_graph as dg
-from dsp_graph._core_helpers.diff_ar_ops import (
+from dsp_graph.kernels.shapers import (
     apply_adaa1,
     even_quad_f0,
     even_quad_F1,

@@ -6,11 +6,11 @@ import math
 
 import torch
 
-from dsp_graph._core_helpers.diff_ar_ops import cytomic_hp2_freqz, cytomic_lp2_freqz
 from dsp_graph.core.expr_lower import fmt_num
 from dsp_graph.core.graph import DspNode, Signal
 from dsp_graph.core.params import Val, _as_val
 from dsp_graph.core.registry import register_op
+from dsp_graph.kernels.freqz import cytomic_hp2_freqz, cytomic_lp2_freqz
 from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
 
 _NIEMITALO_QA: tuple[float, ...] = (

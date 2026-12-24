@@ -9,9 +9,12 @@ from __future__ import annotations
 
 from dsp_graph.ops import (
     envelopes,
+    envelopes_rms,
+    filters_crossover,
     filters_dyn,
     filters_lti,
     gain_curves,
+    gain_curves_dyn,
     gain_curves_limiter,
     limiter_ops,
     oversample,
@@ -21,7 +24,10 @@ from dsp_graph.ops import (
     spatial_mod,
     spectral_rules_bark,
     spectral_rules_stft,
+    spectral_rules_tonal,
+    spectral_tables,
     spectral_wola,
+    waveshaper_curves,
     waveshapers,
 )
 from dsp_graph.ops.base import (
@@ -46,10 +52,10 @@ from dsp_graph.ops.ratio_curves import (
 from dsp_graph.ops.routing import RoutingBuilderMixin
 from dsp_graph.ops.spatial_fdn import SpatialFdnBuilderMixin
 from dsp_graph.ops.spatial_mod import SpatialModBuilderMixin
+from dsp_graph.ops.spectral_tables import get_wola_tables
 from dsp_graph.ops.spectral_wola import (
     SpectralBuilderMixin,
     get_spectral_rule,
-    get_wola_tables,
     list_spectral_rules,
     register_spectral_rule,
 )
@@ -79,10 +85,13 @@ __all__ = [
     "WaveshaperBuilderMixin",
     "emit_shaper_jsfx",
     "envelopes",
+    "envelopes_rms",
     "eval_shaper_torch",
+    "filters_crossover",
     "filters_dyn",
     "filters_lti",
     "gain_curves",
+    "gain_curves_dyn",
     "gain_curves_limiter",
     "get_spectral_rule",
     "get_wola_tables",
@@ -99,6 +108,9 @@ __all__ = [
     "spatial_mod",
     "spectral_rules_bark",
     "spectral_rules_stft",
+    "spectral_rules_tonal",
+    "spectral_tables",
     "spectral_wola",
+    "waveshaper_curves",
     "waveshapers",
 ]

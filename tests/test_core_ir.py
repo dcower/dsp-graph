@@ -4,25 +4,22 @@ from __future__ import annotations
 
 import ast
 import re
-import sys
 import tempfile
 from pathlib import Path
 
 import numpy as np
 import pytest
-
-REPO_ROOT = Path(__file__).resolve().parents[1]
-DG_DIR = REPO_ROOT / "src" / "dsp_graph"
-if str(REPO_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT / "src"))
-
-from _dsp_graph_fixtures import JSFX_GEN_DIR, JSFX_ORIG_DIR, PLUGIN_CONFIGS, run_jsfx
+from _fixtures_audio import JSFX_GEN_DIR, JSFX_ORIG_DIR, run_jsfx
+from _fixtures_plugins import PLUGIN_CONFIGS
 
 import dsp_graph as dg
-from dsp_graph._core_helpers import dsp_plugin_spec as dps
+from dsp_graph import spec as dps
 from dsp_graph._ysfx import is_ysfx_available
 from dsp_graph.passes.eel_allocator import lint_eel_case_collisions
 from dsp_graph.plugins import load_all_plugins
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+DG_DIR = REPO_ROOT / "src" / "dsp_graph"
 
 HAS_YSFX = is_ysfx_available()
 _LAYER_FORBIDDEN: dict[str, set[str]] = {
@@ -99,19 +96,15 @@ def test_architecture_and_compiler_invariants() -> None:
     for op_name, handler in dg.OP_REGISTRY.items():
         assert isinstance(handler, dg.OpHandler), f"{op_name} does not satisfy OpHandler protocol"
 
-    # Check every core compiler module: max LOC <= 650, strict layer DAG, 0 import cycles
-    prod_files = [
-        p
-        for p in sorted(DG_DIR.rglob("*.py"))
-        if "_core_helpers" not in p.parts and p.name != "_ysfx.py"
-    ]
-    assert len(prod_files) == 44, f"Expected 44 core dsp_graph modules, got {len(prod_files)}"
+    # Check every core compiler module: max LOC <= 550, strict layer DAG, 0 import cycles
+    prod_files = [p for p in sorted(DG_DIR.rglob("*.py")) if p.name != "_ysfx.py"]
+    assert len(prod_files) >= 44, f"Expected >= 44 core dsp_graph modules, got {len(prod_files)}"
     prefix = "dsp_graph."
     adj: dict[str, set[str]] = {}
     for py in prod_files:
         text = py.read_text(encoding="utf-8")
         loc = len(text.splitlines())
-        assert loc <= 650, f"Module exceeds 650 LOC cap: {py.relative_to(DG_DIR)} ({loc} LOC)"
+        assert loc <= 550, f"Module exceeds 550 LOC cap: {py.relative_to(DG_DIR)} ({loc} LOC)"
         mod = _dg_rel_module(py)
         layer = mod.split(".")[0] if mod else ""
         tree = ast.parse(text, filename=str(py))
@@ -267,7 +260,8 @@ def test_hygiene_and_privacy() -> None:
     files = [
         *sorted(DG_DIR.rglob("*.py")),
         *sorted(tests_dir.glob("test_*.py")),
-        tests_dir / "_dsp_graph_fixtures.py",
+        tests_dir / "_fixtures_audio.py",
+        tests_dir / "_fixtures_plugins.py",
         JSFX_ORIG_DIR / "lib_core.jsfx-inc",
     ]
     if JSFX_GEN_DIR.exists():
