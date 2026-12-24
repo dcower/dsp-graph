@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python-version: ["3.11"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install package and dev dependencies
+        run: |
+          uv venv
+          uv pip install -e ".[audio,dev]"
+      - name: Verify CLI & JSFX drift
+        run: |
+          .venv/bin/dsp-graph list
+          .venv/bin/dsp-graph audit
+          .venv/bin/dsp-graph emit --all --check --out-dir jsfx
+      - name: Run quickstart example
+        run: .venv/bin/python examples/quickstart_compile.py
+      - name: Run unit test suite
+        run: .venv/bin/pytest -q tests/

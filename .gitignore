@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.venv/
+.DS_Store
+
+# Native ysfx build artifacts (source-only in git)
+native/ysfx_bridge/ysfx/
+native/ysfx_bridge/obj/
+*.dylib
+*.so
+*.dll
+*.o

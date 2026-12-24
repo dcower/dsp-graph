@@ -1,0 +1,58 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dsp-graph"
+version = "0.1.0"
+description = "Write audio DSP once in Python; compile to differentiable PyTorch/MPS and real-time REAPER JSFX."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Dillon Cower" }]
+keywords = ["audio", "dsp", "pytorch", "reaper", "jsfx", "differentiable-dsp", "compiler"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Sound/Audio",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "torch>=2.2",
+]
+
+[project.optional-dependencies]
+audio = ["soundfile>=0.12"]
+ysfx = [] # Optional native parity bridge built via native/ysfx_bridge/build.sh (Apache-2.0 jpcima/ysfx)
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+dsp-graph = "dsp_graph.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/dcower/dsp-graph"
+Repository = "https://github.com/dcower/dsp-graph"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "ysfx: requires optional native libysfx_bridge shared library",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
