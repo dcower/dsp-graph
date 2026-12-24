@@ -20,6 +20,7 @@ jobs:
         with:
           python-version: "3.11"
           enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
       - name: Install package and dev dependencies (CPU PyTorch)
         run: |
           uv venv
@@ -56,6 +57,7 @@ jobs:
         with:
           python-version: "3.11"
           enable-cache: true
+          cache-dependency-glob: "pyproject.toml"
       - name: Install package and dev dependencies
         run: |
           uv venv
