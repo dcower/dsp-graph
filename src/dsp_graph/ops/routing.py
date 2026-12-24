@@ -11,7 +11,7 @@ import torch.nn.functional as F
 from dsp_graph.core.graph import DspNode, Signal
 from dsp_graph.core.params import Val, _as_val, p_const
 from dsp_graph.core.registry import register_op
-from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
+from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 from dsp_graph.passes.pdc_align import emit_pdc_align
 
 
@@ -326,7 +326,7 @@ class ParallelSumOp(BaseOpHandler):
             ctx.set_vars(node, (ol, or_))
 
 
-class RoutingBuilderMixin:
+class RoutingBuilderMixin(BuilderMixinBase):
     """`GraphBuilder` methods for routing, M/S, delay, crossfade, and parallel sums."""
 
     def input(self, channels: str = "stereo", name: str = "in") -> Signal:
@@ -355,13 +355,14 @@ class RoutingBuilderMixin:
         if x.channels not in ("stereo", "ms"):
             raise ValueError(f"split_ch expects stereo or ms input, got {x.channels}")
         nid = name or self._nid("split")
-        return self._add(
+        s0, s1 = self._add(
             "SplitCh",
             (x,),
             (("mono", x.pdc, f"{nid}_0"), ("mono", x.pdc, f"{nid}_1")),
             {},
             name=nid,
         )
+        return (s0, s1)
 
     def merge_ch(
         self, a: Signal, b: Signal, *, channels: str = "stereo", name: str | None = None

@@ -29,6 +29,8 @@ jobs:
         run: |
           .venv/bin/ruff check src tests examples
           .venv/bin/ruff format --check src tests examples
+      - name: Type check with mypy
+        run: .venv/bin/mypy src/dsp_graph
       - name: Repository hygiene check
         run: |
           bad=$(find . -maxdepth 4 \( -name '*.rpp' -o -name '*.wav' -o -name '*.flac' -o -name '*.dylib' -o -name '*.so' -o -name '.DS_Store' \) -not -path './.git/*' -not -path './.venv/*')
@@ -47,20 +49,31 @@ jobs:
       - name: Run unit test suite
         run: .venv/bin/pytest -q tests/
 
-  test-macos:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
-    runs-on: macos-latest
+  ysfx-parity:
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Cache native libysfx_bridge.so
+        id: ysfx-cache
+        uses: actions/cache@v4
+        with:
+          path: native/ysfx_bridge/libysfx_bridge.so
+          key: ysfx-bridge-${{ runner.os }}-${{ hashFiles('native/ysfx_bridge/build.sh', 'native/ysfx_bridge/ysfx_bridge.cpp') }}
+      - name: Build native libysfx_bridge.so on cache miss
+        if: steps.ysfx-cache.outputs.cache-hit != 'true'
+        run: ./native/ysfx_bridge/build.sh
       - uses: astral-sh/setup-uv@v4
         with:
           python-version: "3.11"
           enable-cache: true
           cache-dependency-glob: "pyproject.toml"
-      - name: Install package and dev dependencies
+      - name: Install package and dev dependencies (CPU PyTorch)
         run: |
           uv venv
-          uv pip install -e ".[audio,dev]"
-      - name: Run unit test suite
-        run: .venv/bin/pytest -q tests/
+          uv pip install --index-strategy unsafe-best-match --extra-index-url https://download.pytorch.org/whl/cpu -e ".[audio,dev]"
+      - name: Run native ysfx Torch<->EEL2 parity tests
+        env:
+          DSP_GRAPH_REQUIRE_YSFX: "1"
+          DSP_GRAPH_YSFX_LIB: "${{ github.workspace }}/native/ysfx_bridge/libysfx_bridge.so"
+        run: .venv/bin/pytest -q tests/test_jsfx_emit.py

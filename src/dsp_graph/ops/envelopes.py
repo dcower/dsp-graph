@@ -13,7 +13,7 @@ from dsp_graph.core.graph import DspNode, Signal
 from dsp_graph.core.params import Val, _as_val, eval_static_val, is_static_val
 from dsp_graph.core.registry import register_op
 from dsp_graph.kernels.ar_env import frame_ar_env
-from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
+from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 
 _VALID_ENV_MODES = frozenset({"power", "abs", "max_abs", "abs_mid", "passthrough"})
 _VALID_ENV_POOLS = frozenset({"avg", "max", "min"})
@@ -317,7 +317,7 @@ class EnvFollowerOp(BaseOpHandler):
             ctx.set_vars(node, (ol, or_))
 
 
-class EnvelopeBuilderMixin:
+class EnvelopeBuilderMixin(BuilderMixinBase):
     """`GraphBuilder` methods for envelope followers and macro log-RMS trackers."""
 
     def env_follower(

@@ -11,7 +11,7 @@ from dsp_graph.core.graph import DspNode, Signal
 from dsp_graph.core.params import Val, _as_val
 from dsp_graph.core.registry import register_op
 from dsp_graph.kernels.freqz import cytomic_hp2_freqz, cytomic_lp2_freqz
-from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
+from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 
 _NIEMITALO_QA: tuple[float, ...] = (
     0.6923878**2,
@@ -231,7 +231,7 @@ class DualGrainDetuneHandler(BaseOpHandler):
         ctx.set_vars(node, (ol, or_))
 
 
-class SpatialModBuilderMixin:
+class SpatialModBuilderMixin(BuilderMixinBase):
     """`GraphBuilder` mixin for `QuadAllPass` and `DualGrainDetune`."""
 
     def quad_allpass(

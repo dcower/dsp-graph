@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import torch
 
@@ -12,6 +12,33 @@ from dsp_graph.core.expr_lower import eval_val_torch, val_to_eel
 from dsp_graph.core.graph import DspGraph, DspNode, Signal
 from dsp_graph.passes.eel_allocator import EelMemAllocator
 from dsp_graph.passes.lti_fusion import FusedLTIPlan
+
+if TYPE_CHECKING:
+
+    class BuilderMixinBase:
+        """Type-checking host surface implemented by `GraphBuilder`."""
+
+        name: str
+        desc: str
+        js_path: str
+        category: str
+        _nodes: list[DspNode]
+
+        def _nid(self, prefix: str) -> str: ...
+        def _add(
+            self,
+            op: str,
+            inputs: Sequence[Signal],
+            out_specs: Sequence[tuple[str, int, str]],
+            attrs: Mapping[str, Any] | None = None,
+            *,
+            name: str | None = None,
+        ) -> tuple[Signal, ...]: ...
+        def mark_sidechain(self) -> None: ...
+        def spawn_sub_builder(self, suffix: str = "os", *, desc: str = "") -> Any: ...
+        def input(self, channels: str = "stereo", *, name: str = "in") -> Signal: ...
+else:
+    BuilderMixinBase = object
 
 
 @dataclass

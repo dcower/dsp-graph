@@ -1,5 +1,7 @@
 # dsp-graph
 
+[![CI](https://github.com/dcower/dsp-graph/actions/workflows/ci.yml/badge.svg)](https://github.com/dcower/dsp-graph/actions/workflows/ci.yml)
+
 Define audio DSP graphs in Python and compile them to differentiable PyTorch modules and REAPER JSFX plugins.
 
 `dsp-graph` provides a typed DAG compiler covering 38 registered primitives and 30 studio plugins across 64 modules (max 504 LOC per module). Each plugin is defined once as a signal graph and lowered to two backends:
@@ -102,8 +104,10 @@ To build the optional in-process JSFX runner (upstream Apache-2.0 [`jpcima/ysfx`
 
 ```bash
 ./native/ysfx_bridge/build.sh
-pytest -q tests/
+DSP_GRAPH_REQUIRE_YSFX=1 pytest -q tests/test_jsfx_emit.py
 ```
+
+CI runs `test-linux` (`ruff`, `mypy`, CLI/JSFX drift, quickstart, unit tests) and `ysfx-parity` (cached native `libysfx_bridge.so` running real EEL2 <-> PyTorch parity with `DSP_GRAPH_REQUIRE_YSFX=1`) on every push and PR via [`.github/workflows/ci.yml`](.github/workflows/ci.yml). macOS tests run weekly and on manual dispatch via [`.github/workflows/macos.yml`](.github/workflows/macos.yml).
 
 ## Using Generated JSFX in REAPER
 

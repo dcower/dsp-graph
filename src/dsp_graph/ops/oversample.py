@@ -17,7 +17,7 @@ from dsp_graph.kernels.shapers import (
     get_kaiser_os_filter,
     upsample_fir,
 )
-from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
+from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 from dsp_graph.ops.waveshapers import emit_shaper_jsfx
 
 _LTI_SUB_OPS = frozenset({"LR4Split", "SVF", "DCBlock"})
@@ -424,7 +424,7 @@ class OversampleHandler(BaseOpHandler):
         ctx.sample_lines.append("  );")
 
 
-class OversampleBuilderMixin:
+class OversampleBuilderMixin(BuilderMixinBase):
     """`GraphBuilder` mixin for `Oversample`."""
 
     def oversample(

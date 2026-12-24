@@ -20,7 +20,7 @@ from dsp_graph.kernels.freqz import (
     fft_biquad_freqz,
     get_fft_trigs,
 )
-from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
+from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 
 _VALID_SVF_MODES = frozenset({"lp2", "hp2", "bp", "ap2", "bell", "ls", "hs", "hp1"})
 _BW_Q = 0.7071067811865476
@@ -43,12 +43,12 @@ def svf_node_freqz(
             fc_v = torch.as_tensor(fc_t, dtype=torch.float32, device=device)
             g = torch.tan((math.pi / sr) * torch.clamp(fc_v.unsqueeze(-1), 15.0, 0.44 * sr))
             k = 1.0 / torch.clamp(q_f.unsqueeze(-1), min=0.1)
-            coeffs = (
+            m0, m1, m2 = (
                 (0.0, 0.0, 1.0)
                 if mode == "lp2"
                 else ((1.0, -k, -1.0) if mode == "hp2" else (1.0, -2.0 * k, 0.0))
             )
-            return cytomic_svf_freqz(g, k, *coeffs, ch, sh)
+            return cytomic_svf_freqz(g, k, m0, m1, m2, ch, sh)
         fn = {"lp2": cytomic_lp2_freqz, "hp2": cytomic_hp2_freqz, "ap2": cytomic_ap2_freqz}[mode]
         return fn(fc_t, sr, n_fft, device, q=float(q_f))
     if mode == "hp1":
@@ -306,7 +306,7 @@ class DCBlockOp(BaseOpHandler):
             ctx.set_vars(node, (ol, or_))
 
 
-class FilterLtiBuilderMixin:
+class FilterLtiBuilderMixin(BuilderMixinBase):
     """`GraphBuilder` methods for LTI filters, crossovers, and fractional delays."""
 
     def svf(

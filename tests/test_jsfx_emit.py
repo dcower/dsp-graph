@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -28,6 +29,7 @@ from dsp_graph.passes.eel_allocator import lint_eel_case_collisions
 from dsp_graph.plugins import load_all_plugins
 
 HAS_YSFX = is_ysfx_available()
+REQUIRE_YSFX = os.environ.get("DSP_GRAPH_REQUIRE_YSFX", "").strip().lower() in {"1", "true", "yes"}
 
 
 def _compare_pair(
@@ -57,6 +59,11 @@ def test_jsfx_emit_and_parity(plugin_name: str) -> None:
         assert not lint_eel_case_collisions(gen_path.read_text(encoding="utf-8"))
 
         if not HAS_YSFX:
+            if REQUIRE_YSFX:
+                pytest.fail(
+                    "DSP_GRAPH_REQUIRE_YSFX=1 but libysfx_bridge is unavailable "
+                    "(set DSP_GRAPH_YSFX_LIB or run native/ysfx_bridge/build.sh)"
+                )
             return
 
         use_sc = gr.has_sidechain
@@ -154,8 +161,8 @@ def test_jsfx_emit_and_parity(plugin_name: str) -> None:
 
 @pytest.mark.ysfx
 @pytest.mark.skipif(
-    not HAS_YSFX,
+    not HAS_YSFX and not REQUIRE_YSFX,
     reason="libysfx_bridge not built (optional native/ysfx_bridge/build.sh)",
 )
 def test_ysfx_native_available() -> None:
-    assert HAS_YSFX
+    assert HAS_YSFX, "DSP_GRAPH_REQUIRE_YSFX=1 but libysfx_bridge is unavailable"

@@ -25,7 +25,7 @@ from dsp_graph.kernels.shapers import (
     soft_knee_clip,
     upsample_fir,
 )
-from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
+from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 from dsp_graph.passes.eel_allocator import next_pow2
 
 
@@ -355,7 +355,7 @@ class RaisedCosineSmoothHandler(BaseOpHandler):
         ctx.set_vars(node, tuple(outs))
 
 
-class LimiterOpsBuilderMixin:
+class LimiterOpsBuilderMixin(BuilderMixinBase):
     """`GraphBuilder` mixin for lookahead true-peak limiter primitives."""
 
     def oversample_tp_clip(

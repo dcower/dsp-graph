@@ -13,7 +13,7 @@ from dsp_graph.core.graph import DspNode, Signal
 from dsp_graph.core.params import Val, _as_val
 from dsp_graph.core.registry import register_op
 from dsp_graph.kernels.freqz import cytomic_hp2_freqz
-from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
+from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 
 _FDN_IR_CACHE: dict[tuple[Any, ...], tuple[Any, Any]] = {}
 _FDN8_BASE_PRIMES: tuple[int, ...] = (601, 709, 829, 977, 1151, 1361, 1607, 1889)
@@ -442,7 +442,7 @@ class HadamardFDNHandler(BaseOpHandler):
         )
 
 
-class SpatialFdnBuilderMixin:
+class SpatialFdnBuilderMixin(BuilderMixinBase):
     """`GraphBuilder` mixin for `HadamardFDN`."""
 
     def hadamard_fdn(

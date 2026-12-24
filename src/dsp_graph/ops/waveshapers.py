@@ -19,7 +19,7 @@ from dsp_graph.kernels.shapers import (
     fast_tanh,
     fast_tanh_F1,
 )
-from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
+from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 
 TorchShaperFn = Callable[..., torch.Tensor]
 JsfxShaperFn = Callable[..., None]
@@ -249,7 +249,7 @@ class AntiAliasHandler(BaseOpHandler):
         ctx.set_vars(node, (ol, or_))
 
 
-class WaveshaperBuilderMixin:
+class WaveshaperBuilderMixin(BuilderMixinBase):
     """`GraphBuilder` mixin for `Waveshaper` and `AntiAlias`."""
 
     def waveshaper(

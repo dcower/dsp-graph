@@ -245,7 +245,9 @@ class CompiledDspModule(BoundedParamModule):
                 handler.lower_torch(node, ctx)
 
         y_out = ctx.get_sig(self.graph.output)
-        return y_out.reshape(b_sz, s_sz, c_sz, n_samps) if is_4d else y_out
+        if b_sz is not None and s_sz is not None:
+            return y_out.reshape(b_sz, s_sz, c_sz, n_samps)
+        return y_out
 
     def to_sliders(self) -> list[float]:
         with torch.no_grad():

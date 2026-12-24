@@ -53,7 +53,7 @@ class _LazySpecRegistry(dict[str, DspPluginSpec]):
 
     def __bool__(self) -> bool:
         self._ensure_loaded()
-        return super().__bool__()
+        return super().__len__() > 0
 
     def keys(self):
         self._ensure_loaded()

@@ -106,6 +106,9 @@ def interior_gate(
 class BoundedParamModule(nn.Module):
     """Shared base class for sigmoid-bounded named DSP parameters (``lo``, ``hi``, ``raw_u``)."""
 
+    lo: torch.Tensor
+    hi: torch.Tensor
+
     def _init_rails(
         self,
         rails: Sequence[tuple[str, float, float, float]],

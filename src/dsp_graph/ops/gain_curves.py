@@ -10,7 +10,7 @@ import torch.nn.functional as F
 
 from dsp_graph.core.graph import DspNode, Signal
 from dsp_graph.core.registry import register_op
-from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
+from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 
 _TorchCurveFn = Callable[
     [DspNode, Mapping[str, Any], torch.Tensor, float, TorchLowerContext], torch.Tensor
@@ -271,7 +271,7 @@ class GainCurveOp(BaseOpHandler):
         entry[1](node, ad, ctx)
 
 
-class GainCurveBuilderMixin:
+class GainCurveBuilderMixin(BuilderMixinBase):
     """`GraphBuilder` method for `GainCurve` nodes."""
 
     def gain_curve(

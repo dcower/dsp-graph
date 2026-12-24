@@ -380,6 +380,7 @@ def ar_env(
     """
     lead, N, x2, aa, ar, iy = _prep_ar(x, a_att, a_rel, init_val)
     bk = backend.lower()
+    fn: type[torch.autograd.Function]
     if bk == "torch":
         fn = _TorchAREnvFn
     elif bk == "cpp" and _get_cpp_lib() is not None:

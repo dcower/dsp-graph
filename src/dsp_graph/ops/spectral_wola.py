@@ -12,7 +12,7 @@ from dsp_graph.core.graph import DspNode, Signal
 from dsp_graph.core.params import _as_val
 from dsp_graph.core.registry import register_op
 from dsp_graph.kernels.ar_env import ar_env
-from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
+from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 from dsp_graph.ops.spectral_tables import (
     BARK_EDGES,
     INV_LN2,
@@ -354,7 +354,7 @@ class ISTFTSynthesisHandler(BaseOpHandler):
         ctx.set_vars(node, (ol, or_))
 
 
-class SpectralBuilderMixin:
+class SpectralBuilderMixin(BuilderMixinBase):
     """`GraphBuilder` mixin for WOLA STFT spectral processing ops."""
 
     def stft_analysis(

@@ -17,7 +17,7 @@ from dsp_graph.kernels.freqz import (
     cytomic_svf_freqz,
     get_fft_trigs,
 )
-from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
+from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 
 
 def _bell_shelf_freqz(
@@ -225,7 +225,7 @@ class DynSVFBankOp(BaseOpHandler):
         ctx.set_vars(node, (ol, or_))
 
 
-class FilterDynBuilderMixin:
+class FilterDynBuilderMixin(BuilderMixinBase):
     """`GraphBuilder` methods for dynamic peaking bells and multi-band SVF banks."""
 
     def dyn_bell(

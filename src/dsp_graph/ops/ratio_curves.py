@@ -12,7 +12,7 @@ from dsp_graph.core.expr_lower import fmt_num
 from dsp_graph.core.graph import DspNode, Signal
 from dsp_graph.core.registry import register_op
 from dsp_graph.kernels.shapers import fast_tanh
-from dsp_graph.ops.base import BaseOpHandler, JsfxEmitContext, TorchLowerContext
+from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 
 _TorchRatioFn = Callable[
     [torch.Tensor, torch.Tensor, Mapping[str, Any], TorchLowerContext], torch.Tensor
@@ -431,7 +431,7 @@ class RatioCurveOp(BaseOpHandler):
         ctx.set_vars(node, (ov,))
 
 
-class RatioCurveBuilderMixin:
+class RatioCurveBuilderMixin(BuilderMixinBase):
     """`GraphBuilder` method for `RatioCurve` nodes."""
 
     def ratio_curve(
