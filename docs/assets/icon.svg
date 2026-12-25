@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="dsp-graph — VHS Sleeve Icon">
+  <defs>
+    <clipPath id="da-ic-dsp_graph-clip"><rect width="64" height="64" rx="12"/></clipPath>
+  </defs>
+  <g clip-path="url(#da-ic-dsp_graph-clip)">
+    <rect width="64" height="64" rx="12" fill="#161614"/>
+    <polygon points="40,64 43.2,64 64,24 64,20.8" fill="#e0483d" opacity="0.86"/>
+    <polygon points="44.5,64 47.7,64 64,28.5 64,25.3" fill="#f08a2b" opacity="0.86"/>
+    <polygon points="49,64 52.2,64 64,33 64,29.8" fill="#eab93c" opacity="0.86"/>
+    <polygon points="53.5,64 56.7,64 64,37.5 64,34.3" fill="#34a886" opacity="0.86"/>
+    <polygon points="58,64 61.2,64 64,42 64,38.8" fill="#3b7be0" opacity="0.86"/>
+  <path d="M9,18 C17,18 18,32 24,32" fill="none" stroke="#e0483d" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M9,25 C17,25 18,32 24,32" fill="none" stroke="#f08a2b" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M9,32 C17,32 18,32 24,32" fill="none" stroke="#eab93c" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M9,39 C17,39 18,32 24,32" fill="none" stroke="#34a886" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M9,46 C17,46 18,32 24,32" fill="none" stroke="#3b7be0" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M26,32 C34,32 36,19 46,19" fill="none" stroke="#f08a2b" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M26,32 C34,32 36,45 46,45" fill="none" stroke="#3b7be0" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="24" cy="32" r="6" fill="#161614" stroke="#eceae4" stroke-width="2.3"/>
+  <circle cx="24" cy="32" r="2" fill="#eab93c"/>
+  <circle cx="49" cy="19" r="5.2" fill="#161614" stroke="#f08a2b" stroke-width="2.2"/>
+  <circle cx="49" cy="45" r="5.2" fill="#161614" stroke="#3b7be0" stroke-width="2.2"/>
+  </g>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="11.25" fill="none" stroke="#3d3b36" stroke-width="1.2"/>
+</svg>
