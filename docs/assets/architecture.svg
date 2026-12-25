@@ -67,7 +67,7 @@
 
   <!-- ==================== HEADER ==================== -->
   <text x="28" y="36" class="fig-title">dsp-graph: Single-Source Typed DAG Compiler for PyTorch &amp; REAPER JSFX</text>
-  <text x="28" y="55" class="fig-cap">Single-source audio DSP compiler: immutable typed DAG IR (<tspan class="mono-inline">38 ops</tspan> &#x00B7; <tspan class="mono-inline">30 plugins</tspan>), four static optimization passes, dual PyTorch / EEL2 JSFX lowering, and CI parity verification.</text>
+  <text x="28" y="55" class="fig-cap">Write an audio DSP graph once: typed DAG IR, four static optimization passes, dual PyTorch / EEL2 JSFX lowering, and automated parity tests.</text>
 
   <!-- Right-aligned Semantic Key Pills -->
   <g>
@@ -176,7 +176,7 @@
   <line x1="184" y1="682" x2="206" y2="682" stroke="#B5621E" stroke-width="1.8" stroke-dasharray="3 2.2"/>
   <text x="212" y="685" class="axis-xs" fill="#2E3B47">ctrl (env/GR)</text>
   <rect x="40" y="718" width="274" height="166" rx="8" fill="#FFFFFF" stroke="#B8C4D1" stroke-width="1.1" filter="url(#card-shadow)"/>
-  <text x="52" y="737" class="sub-hdr" fill="#17202A">38 Ops &#x00B7; 30 Built-In Plugins</text>
+  <text x="52" y="737" class="sub-hdr" fill="#17202A">Built-In Library (38 Ops &#x00B7; 30 Plugins)</text>
   <line x1="50" y1="745" x2="304" y2="745" stroke="#D6DDE5" stroke-width="0.85"/>
   <rect x="51" y="754" width="122" height="22" rx="5" fill="#EEF5FA" stroke="#A9CAE3" stroke-width="0.9"/>
   <text x="59" y="768.2" class="micro-lbl" fill="#184568">Dynamics</text>
@@ -200,9 +200,9 @@
   <text x="59" y="849.2" class="micro-lbl" fill="#92221E">Limiting</text>
   <text x="165" y="849.2" text-anchor="end" class="mono-xs" fill="#92221E">1</text>
   <rect x="179" y="835" width="122" height="22" rx="5" fill="#17202A" stroke="#17202A" stroke-width="0.9"/>
-  <text x="187" y="849.2" class="micro-lbl" fill="#FFFFFF">Total IR</text>
+  <text x="187" y="849.2" class="micro-lbl" fill="#FFFFFF">Plugins</text>
   <text x="293" y="849.2" text-anchor="end" class="mono-xs" fill="#FFFFFF">30</text>
-  <text x="177.0" y="876" text-anchor="middle" class="mono-xs" fill="#52606D">65 mypy-clean modules (&#x2264; 504 LOC)</text>
+  <text x="177.0" y="876" text-anchor="middle" class="mono-xs" fill="#52606D">dsp_graph.ops &#x00B7; dsp_graph.catalog</text>
   <!-- ==================== STAGE 2: STATIC COMPILER & OPTIMIZATION PASSES ==================== -->
   <rect x="368" y="82" width="374" height="814" rx="11" fill="#FDF5EC" fill-opacity="0.54" stroke="#E5BE8F" stroke-width="1.25"/>
   <circle cx="389" cy="104" r="10.5" fill="#17202A"/>
@@ -267,7 +267,7 @@
   <text x="636" y="422" text-anchor="middle" class="micro-lbl" fill="#52606D">1&#x00D7; kernel launch</text>
   <rect x="594" y="428" width="84" height="15" rx="7.5" fill="#235E8A" />
   <text x="636" y="438.2" text-anchor="middle" class="axis-xxs" fill="#FFFFFF">CPU &#x00B7; Apple MPS</text>
-  <text x="555.0" y="487" text-anchor="middle" class="micro-lbl" fill="#52606D">Coalesces parallel followers &#x00B7; finite grads for B &#x2265; 1</text>
+  <text x="555.0" y="487" text-anchor="middle" class="micro-lbl" fill="#52606D">Coalesces parallel followers into one batched kernel</text>
   <rect x="380" y="512" width="350" height="180" rx="8" fill="#FFFFFF" stroke="#B8C4D1" stroke-width="1.1" filter="url(#card-shadow)"/>
   <text x="392" y="531" class="sub-hdr" fill="#8C4812">3. Branch PDC Alignment</text>
   <text x="718" y="531" text-anchor="end" class="mono-xs" fill="#52606D">pdc_align.py</text>
@@ -327,11 +327,10 @@
   <circle cx="818" cy="104" r="11" fill="#235E8A"/>
   <text x="818" y="107.8" text-anchor="middle" class="step-num">3a</text>
   <text x="836" y="108" class="hero-hdr" fill="#17202A">PYTORCH / MPS BACKEND</text>
-  <rect x="1126" y="93.5" width="134" height="21" rx="10.5" fill="#FFFFFF" stroke="#A9CAE3" stroke-width="1"/>
-  <circle cx="1137" cy="104" r="3.2" fill="#235E8A"/>
-  <text x="1145.5" y="107.57" class="chip-txt" fill="#184568">torch_compiler.py</text>
-  <rect x="1268" y="93.5" width="150" height="21" rx="10.5" fill="#FFFFFF" stroke="#A9CAE3" stroke-width="1"/>
-  <text x="1343" y="107.57" text-anchor="middle" class="chip-txt" fill="#184568">B &#x2265; 1 &#x00B7; CPU / MPS / CUDA</text>
+  <rect x="1164" y="93.5" width="134" height="21" rx="10.5" fill="#FFFFFF" stroke="#A9CAE3" stroke-width="1"/>
+  <circle cx="1175" cy="104" r="3.2" fill="#235E8A"/>
+  <text x="1183.5" y="107.57" class="chip-txt" fill="#184568">torch_compiler.py</text>
+  <text x="1414" y="107.5" text-anchor="end" class="mono-xs" fill="#184568">CPU / MPS / CUDA</text>
   <rect x="810" y="126" width="294" height="142" rx="8" fill="#FFFFFF" stroke="#A9CAE3" stroke-width="1.2"/>
   <text x="821" y="144" class="sub-hdr" fill="#184568">BoundedParamModule</text>
   <text x="1093" y="144" text-anchor="end" class="mono-xs" fill="#52606D">bounded_param.py</text>
@@ -405,8 +404,8 @@
   <text x="1269.0" y="413" text-anchor="middle" class="micro-lbl" fill="#52606D">Antiderivative anti-aliasing + linear-phase Kaiser polyphase</text>
   <rect x="810" y="434" width="606" height="30" rx="7" fill="#FFFFFF" stroke="#235E8A" stroke-width="1.2"/>
   <text x="824" y="452.8" class="mono-sm" fill="#184568">CompiledDspModule(x) &#x2192; &#x0177;<tspan dy="2" font-size="7.5">torch</tspan><tspan dy="-2">(t)</tspan></text>
-  <rect x="1174" y="438.5" width="234" height="21" rx="10.5" fill="#FBF0EF" stroke="#BA322D" stroke-width="1.05"/>
-  <text x="1291" y="452.2" text-anchor="middle" class="grad-pill">&#x2207;<tspan dy="1.8" font-size="7.5">&#x03B8;</tspan><tspan dy="-1.8"> L &#x00B7; Batched Autograd (B &#x2265; 1)</tspan></text>
+  <rect x="1206" y="438.5" width="202" height="21" rx="10.5" fill="#FBF0EF" stroke="#BA322D" stroke-width="1.05"/>
+  <text x="1307" y="452.2" text-anchor="middle" class="grad-pill">&#x2207;<tspan dy="1.8" font-size="7.5">&#x03B8;</tspan><tspan dy="-1.8"> L &#x00B7; Reverse-Mode Autograd</tspan></text>
   <!-- ==================== STAGE 3b: REAPER JSFX REAL-TIME BACKEND ==================== -->
   <rect x="796" y="502" width="634" height="394" rx="12" fill="#EDF6F3" fill-opacity="0.60" stroke="#226F5B" stroke-width="1.65" filter="url(#hero-shadow)"/>
   <rect x="796" y="502" width="634" height="38" rx="12" fill="#17202A"/>
@@ -414,11 +413,9 @@
   <circle cx="818" cy="521" r="11" fill="#226F5B"/>
   <text x="818" y="524.8" text-anchor="middle" class="step-num">3b</text>
   <text x="836" y="525.5" class="hero-hdr" fill="#FFFFFF">REAPER JSFX REAL-TIME BACKEND</text>
-  <rect x="1152" y="510.5" width="134" height="21" rx="10.5" fill="#2E3B47" stroke="#9ACBB9" stroke-width="1"/>
-  <circle cx="1163" cy="521" r="3.2" fill="#226F5B"/>
-  <text x="1171.5" y="524.57" class="chip-txt" fill="#FFFFFF">jsfx_compiler.py</text>
-  <rect x="1300" y="510.5" width="118" height="21" rx="10.5" fill="#226F5B"/>
-  <text x="1359" y="524.2" text-anchor="middle" class="pill-w">30 .jsfx Plugins</text>
+  <rect x="1282" y="510.5" width="134" height="21" rx="10.5" fill="#2E3B47" stroke="#9ACBB9" stroke-width="1"/>
+  <circle cx="1293" cy="521" r="3.2" fill="#226F5B"/>
+  <text x="1301.5" y="524.57" class="chip-txt" fill="#FFFFFF">jsfx_compiler.py</text>
   <rect x="810" y="550" width="294" height="142" rx="8" fill="#FFFFFF" stroke="#9ACBB9" stroke-width="1.2"/>
   <text x="821" y="568" class="sub-hdr" fill="#165041">Auto-Emitted <tspan class="mono-xs" fill="#165041">sliderN:</tspan> Headers</text>
   <text x="1093" y="568" text-anchor="end" class="axis-xs" fill="#52606D">EEL2 source</text>
@@ -445,7 +442,7 @@
   <text x="1339" y="617" text-anchor="middle" class="mono-xs" fill="#2E3B47">v1, v2, spl0/1</text>
   <rect x="1295" y="626" width="88" height="18" rx="9" fill="#226F5B"/>
   <text x="1339" y="638" text-anchor="middle" class="axis-xxs" fill="#FFFFFF">0 trig ops / spl</text>
-  <text x="1269.0" y="683" text-anchor="middle" class="micro-lbl" fill="#52606D">Pre-computed coeffs &#x00B7; real-time lock-free audio thread</text>
+  <text x="1269.0" y="683" text-anchor="middle" class="micro-lbl" fill="#52606D">Pre-computed coeffs &#x00B7; zero per-sample trig</text>
   <rect x="810" y="704" width="294" height="142" rx="8" fill="#FFFFFF" stroke="#9ACBB9" stroke-width="1.2"/>
   <text x="821" y="722" class="sub-hdr" fill="#165041">Zero-CPU Bypass Gate</text>
   <text x="1093" y="722" text-anchor="end" class="mono-xs" fill="#52606D">pdc_delay</text>
@@ -482,11 +479,10 @@
   <rect x="1271" y="776" width="124" height="32" rx="5" fill="#FDF5EC" stroke="#E5BE8F" stroke-width="1"/>
   <text x="1333" y="789.5" text-anchor="middle" class="micro-hdr" fill="#8C4812">SVF / ADAA1</text>
   <text x="1333" y="801.5" text-anchor="middle" class="axis-xxs" fill="#52606D">Cytomic + anti-alias</text>
-  <text x="1269.0" y="837" text-anchor="middle" class="micro-lbl" fill="#52606D">Imported by all 30 plugins &#x00B7; single audited runtime</text>
+  <text x="1269.0" y="837" text-anchor="middle" class="micro-lbl" fill="#52606D">Shared EEL2 math helpers imported by generated .jsfx</text>
   <rect x="810" y="854" width="606" height="30" rx="7" fill="#FFFFFF" stroke="#226F5B" stroke-width="1.2"/>
-  <text x="824" y="872.8" class="mono-sm" fill="#165041">jsfx/alchemist_gen/*.jsfx &#x2192; &#x0177;<tspan dy="2" font-size="7.5">jsfx</tspan><tspan dy="-2">(t)</tspan></text>
-  <rect x="1174" y="858.5" width="234" height="21" rx="10.5" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.05"/>
-  <text x="1291" y="872.2" text-anchor="middle" class="micro-hdr" fill="#165041">30 Real-Time REAPER Plugins &#x00B7; 0 Drift</text>
+  <text x="824" y="872.8" class="mono-sm" fill="#165041">emit_jsfx(graph) &#x2192; *.jsfx &#x2192; &#x0177;<tspan dy="2" font-size="7.5">jsfx</tspan><tspan dy="-2">(t)</tspan></text>
+  <text x="1402" y="872.5" text-anchor="end" class="micro-hdr" fill="#165041">Real-Time EEL2 &#x00B7; Sample-Accurate</text>
   <text x="1113.0" y="492.5" text-anchor="middle" class="axis-xs" fill="#52606D">dual lowering from identical IR &#x00B7; differentiable training (top) &#x2194; real-time DAW audio (bottom)</text>
   <!-- ==================== STAGE 4: CLOSED-LOOP NUMERICAL PARITY VERIFICATION ==================== -->
   <rect x="1470" y="82" width="262" height="814" rx="11" fill="#FBF0EF" fill-opacity="0.44" stroke="#E2A9A5" stroke-width="1.3" filter="url(#card-shadow)"/>
@@ -554,7 +550,7 @@
   <circle cx="1503" cy="760" r="6.2" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.15"/>
   <path d="M 1500 760.2 L 1502.2 762.4 L 1506.2 757.7" fill="none" stroke="#226F5B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="1515" y="763.2" class="mono-xs" fill="#17202A">emit --check</text>
-  <text x="1708" y="763.2" text-anchor="end" class="axis-xs" fill="#52606D">0 / 30 JSFX drift</text>
+  <text x="1708" y="763.2" text-anchor="end" class="axis-xs" fill="#52606D">fresh .jsfx output</text>
   <line x1="1496" y1="774" x2="1706" y2="774" stroke="#D6DDE5" stroke-width="0.65"/>
   <circle cx="1503" cy="788" r="6.2" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.15"/>
   <path d="M 1500 788.2 L 1502.2 790.4 L 1506.2 785.7" fill="none" stroke="#226F5B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
@@ -564,12 +560,12 @@
   <circle cx="1503" cy="816" r="6.2" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.15"/>
   <path d="M 1500 816.2 L 1502.2 818.4 L 1506.2 813.7" fill="none" stroke="#226F5B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="1515" y="819.2" class="mono-xs" fill="#17202A">mypy strict</text>
-  <text x="1708" y="819.2" text-anchor="end" class="axis-xs" fill="#52606D">65 / 65 clean</text>
+  <text x="1708" y="819.2" text-anchor="end" class="axis-xs" fill="#52606D">type-checked</text>
   <line x1="1496" y1="830" x2="1706" y2="830" stroke="#D6DDE5" stroke-width="0.65"/>
   <circle cx="1503" cy="844" r="6.2" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.15"/>
   <path d="M 1500 844.2 L 1502.2 846.4 L 1506.2 841.7" fill="none" stroke="#226F5B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
   <text x="1515" y="847.2" class="mono-xs" fill="#17202A">ruff + wheel</text>
-  <text x="1708" y="847.2" text-anchor="end" class="axis-xs" fill="#52606D">non-editable CI</text>
+  <text x="1708" y="847.2" text-anchor="end" class="axis-xs" fill="#52606D">isolated wheel CI</text>
   <!-- ==================== INTER-STAGE CONNECTORS (ZERO CROSSINGS) ==================== -->
   <line x1="326" y1="489" x2="364" y2="489" stroke="#17202A" stroke-width="2.3" marker-end="url(#arr-ink)"/>
   <rect x="331" y="466" width="32" height="16" rx="8" fill="#F2F0FA" stroke="#BEB5E5" stroke-width="0.9"/>
