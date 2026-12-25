@@ -1,0 +1,586 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1760 924" width="1760" height="924" role="img" aria-label="dsp-graph Dual-Target Compiler Architecture">
+  <defs>
+    <style>
+      .fig-title { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 21px; font-weight: 800; letter-spacing: -0.4px; fill: #17202A; }
+      .fig-cap { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 11.2px; font-weight: 450; fill: #52606D; }
+      .step-num { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 10.0px; font-weight: 800; fill: #FFFFFF; }
+      .stage-hdr { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 11.8px; font-weight: 800; letter-spacing: 0.3px; }
+      .hero-hdr { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 13.0px; font-weight: 800; letter-spacing: 0.25px; }
+      .sub-hdr { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 11.2px; font-weight: 750; }
+      .tiny-lbl { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 9.4px; font-weight: 500; fill: #52606D; }
+      .micro-hdr { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 9.2px; font-weight: 700; }
+      .micro-lbl { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 8.8px; font-weight: 600; fill: #52606D; }
+      .chip-txt { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 9.3px; font-weight: 700; }
+      .axis-xs { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 8.2px; font-weight: 550; fill: #768390; }
+      .axis-xxs { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 7.4px; font-weight: 650; }
+      .pill-w { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 9.2px; font-weight: 700; fill: #FFFFFF; }
+      .grad-pill { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif; font-size: 9.6px; font-weight: 750; fill: #92221E; }
+      .mono-inline { font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace; font-size: 10.2px; font-weight: 650; fill: #3E3375; }
+      .mono-sm { font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace; font-size: 9.6px; font-weight: 650; }
+      .mono-xs { font-family: 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace; font-size: 8.5px; font-weight: 650; }
+      .math-sm { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 11.0px; font-weight: 600; }
+      .math-xs { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 9.6px; font-weight: 600; }
+    </style>
+
+    <filter id="card-shadow" x="-3%" y="-3%" width="106%" height="108%">
+      <feDropShadow dx="0" dy="1.8" stdDeviation="2.8" flood-color="#17202A" flood-opacity="0.045"/>
+    </filter>
+    <filter id="hero-shadow" x="-2%" y="-2%" width="104%" height="106%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="4.5" flood-color="#184568" flood-opacity="0.065"/>
+    </filter>
+
+    <!-- Markers -->
+    <marker id="arr-ink" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse">
+      <path d="M 0 1.3 L 9.2 5 L 0 8.7 z" fill="#17202A"/>
+    </marker>
+    <marker id="arr-ink-sm" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse">
+      <path d="M 0 1.3 L 9.2 5 L 0 8.7 z" fill="#17202A"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse">
+      <path d="M 0 1.3 L 9.2 5 L 0 8.7 z" fill="#235E8A"/>
+    </marker>
+    <marker id="arr-blue-sm" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse">
+      <path d="M 0 1.3 L 9.2 5 L 0 8.7 z" fill="#235E8A"/>
+    </marker>
+    <marker id="arr-vio-sm" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse">
+      <path d="M 0 1.3 L 9.2 5 L 0 8.7 z" fill="#564998"/>
+    </marker>
+    <marker id="arr-amb" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.6" markerHeight="6.6" orient="auto-start-reverse">
+      <path d="M 0 1.3 L 9.2 5 L 0 8.7 z" fill="#B5621E"/>
+    </marker>
+    <marker id="arr-amb-sm" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse">
+      <path d="M 0 1.3 L 9.2 5 L 0 8.7 z" fill="#B5621E"/>
+    </marker>
+    <marker id="arr-em" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="6.8" markerHeight="6.8" orient="auto-start-reverse">
+      <path d="M 0 1.3 L 9.2 5 L 0 8.7 z" fill="#226F5B"/>
+    </marker>
+    <marker id="arr-em-sm" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse">
+      <path d="M 0 1.3 L 9.2 5 L 0 8.7 z" fill="#226F5B"/>
+    </marker>
+    <marker id="arr-rose-sm" viewBox="0 0 10 10" refX="8.4" refY="5" markerWidth="5.4" markerHeight="5.4" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9.2 5 L 0 8.8 z" fill="#BA322D"/>
+    </marker>
+  </defs>
+
+  <!-- Pure Crisp White Canvas (clean rounded outer card border for GitHub Light & Dark) -->
+  <rect x="0.75" y="0.75" width="1758.5" height="922.5" rx="12" fill="#FFFFFF" stroke="#D6DDE5" stroke-width="1.5"/>
+
+  <!-- ==================== HEADER ==================== -->
+  <text x="28" y="36" class="fig-title">dsp-graph: Single-Source Typed DAG Compiler for PyTorch &amp; REAPER JSFX</text>
+  <text x="28" y="55" class="fig-cap">Single-source audio DSP compiler: immutable typed DAG IR (<tspan class="mono-inline">38 ops</tspan> &#x00B7; <tspan class="mono-inline">30 plugins</tspan>), four static optimization passes, dual PyTorch / EEL2 JSFX lowering, and CI parity verification.</text>
+
+  <!-- Right-aligned Semantic Key Pills -->
+  <g>
+  <rect x="1112" y="17" width="114" height="21" rx="10.5" fill="#F2F0FA" stroke="#BEB5E5" stroke-width="1"/>
+  <circle cx="1123" cy="27.5" r="3.2" fill="#564998"/>
+  <text x="1131.5" y="31.07" class="chip-txt" fill="#3E3375">Typed DAG IR</text>
+  <rect x="1234" y="17" width="118" height="21" rx="10.5" fill="#FDF5EC" stroke="#E5BE8F" stroke-width="1"/>
+  <circle cx="1245" cy="27.5" r="3.2" fill="#B5621E"/>
+  <text x="1253.5" y="31.07" class="chip-txt" fill="#8C4812">4 Static Passes</text>
+  <rect x="1360" y="17" width="118" height="21" rx="10.5" fill="#EEF5FA" stroke="#A9CAE3" stroke-width="1"/>
+  <circle cx="1371" cy="27.5" r="3.2" fill="#235E8A"/>
+  <text x="1379.5" y="31.07" class="chip-txt" fill="#184568">PyTorch / MPS</text>
+  <rect x="1486" y="17" width="116" height="21" rx="10.5" fill="#EDF6F3" stroke="#9ACBB9" stroke-width="1"/>
+  <circle cx="1497" cy="27.5" r="3.2" fill="#226F5B"/>
+  <text x="1505.5" y="31.07" class="chip-txt" fill="#165041">REAPER JSFX</text>
+  <rect x="1610" y="17" width="122" height="21" rx="10.5" fill="#FBF0EF" stroke="#E2A9A5" stroke-width="1"/>
+  <circle cx="1621" cy="27.5" r="3.2" fill="#BA322D"/>
+  <text x="1629.5" y="31.07" class="chip-txt" fill="#92221E">ysfx CI Parity</text>
+  </g>
+  <text x="1732" y="55" text-anchor="end" class="tiny-lbl" fill="#768390">follow the dark flow &#x2460; &#x2192; &#x2463; &#x00B7; dual-target lowering verified in CI (&lt; 0.1 dB PyTorch &#x2194; C++ ysfx)</text>
+  <line x1="28" y1="68" x2="1732" y2="68" stroke="#D6DDE5" stroke-width="1.15"/>
+
+  <!-- ==================== STAGE 1: SINGLE-SOURCE TYPED DAG IR ==================== -->
+  <rect x="28" y="82" width="298" height="814" rx="11" fill="#F2F0FA" fill-opacity="0.52" stroke="#BEB5E5" stroke-width="1.25"/>
+  <circle cx="49" cy="104" r="10.5" fill="#17202A"/>
+  <text x="49" y="107.8" text-anchor="middle" class="step-num">1</text>
+  <text x="66" y="108" class="stage-hdr" fill="#17202A">TYPED DAG IR</text>
+  <rect x="216" y="93.5" width="98" height="21" rx="10.5" fill="#FFFFFF" stroke="#BEB5E5" stroke-width="1"/>
+  <circle cx="227" cy="104" r="3.2" fill="#564998"/>
+  <text x="235.5" y="107.57" class="chip-txt" fill="#3E3375">GraphBuilder</text>
+  <rect x="40" y="124" width="274" height="188" rx="8" fill="#FFFFFF" stroke="#B8C4D1" stroke-width="1.1" filter="url(#card-shadow)"/>
+  <text x="52" y="143" class="sub-hdr" fill="#17202A">Bounded <tspan class="mono-sm" fill="#3E3375">Param</tspan> Rails</text>
+  <text x="302" y="143" text-anchor="end" class="axis-xs" fill="#52606D">min / init / max</text>
+  <line x1="50" y1="151" x2="304" y2="151" stroke="#D6DDE5" stroke-width="0.85"/>
+  <text x="52" y="174" class="mono-xs" fill="#2E3B47">low_db</text>
+  <line x1="116" y1="171" x2="268" y2="171" stroke="#D6DDE5" stroke-width="3.2" stroke-linecap="round"/>
+  <line x1="116" y1="171" x2="192" y2="171" stroke="#235E8A" stroke-width="3.2" stroke-linecap="round" opacity="0.72"/>
+  <line x1="116" y1="166.5" x2="116" y2="175.5" stroke="#52606D" stroke-width="1.2"/>
+  <line x1="268" y1="166.5" x2="268" y2="175.5" stroke="#52606D" stroke-width="1.2"/>
+  <circle cx="192" cy="171" r="4.2" fill="#FFFFFF" stroke="#235E8A" stroke-width="1.7"/>
+  <text x="116" y="185" class="axis-xxs" fill="#768390">-6.0</text>
+  <text x="192" y="163.5" text-anchor="middle" class="axis-xxs" fill="#235E8A">0.0</text>
+  <text x="268" y="185" text-anchor="end" class="axis-xxs" fill="#768390">+6.0</text>
+  <text x="302" y="174" text-anchor="end" class="axis-xxs" fill="#52606D">step</text>
+  <text x="52" y="208" class="mono-xs" fill="#2E3B47">drive</text>
+  <line x1="116" y1="205" x2="268" y2="205" stroke="#D6DDE5" stroke-width="3.2" stroke-linecap="round"/>
+  <line x1="116" y1="205" x2="152.48" y2="205" stroke="#B5621E" stroke-width="3.2" stroke-linecap="round" opacity="0.72"/>
+  <line x1="116" y1="200.5" x2="116" y2="209.5" stroke="#52606D" stroke-width="1.2"/>
+  <line x1="268" y1="200.5" x2="268" y2="209.5" stroke="#52606D" stroke-width="1.2"/>
+  <circle cx="152.48" cy="205" r="4.2" fill="#FFFFFF" stroke="#B5621E" stroke-width="1.7"/>
+  <text x="116" y="219" class="axis-xxs" fill="#768390">0.5</text>
+  <text x="152.48" y="197.5" text-anchor="middle" class="axis-xxs" fill="#B5621E">1.0</text>
+  <text x="268" y="219" text-anchor="end" class="axis-xxs" fill="#768390">4.0</text>
+  <text x="302" y="208" text-anchor="end" class="axis-xxs" fill="#52606D">step</text>
+  <text x="52" y="242" class="mono-xs" fill="#2E3B47">mix_pct</text>
+  <line x1="116" y1="239" x2="268" y2="239" stroke="#D6DDE5" stroke-width="3.2" stroke-linecap="round"/>
+  <line x1="116" y1="239" x2="169.2" y2="239" stroke="#564998" stroke-width="3.2" stroke-linecap="round" opacity="0.72"/>
+  <line x1="116" y1="234.5" x2="116" y2="243.5" stroke="#52606D" stroke-width="1.2"/>
+  <line x1="268" y1="234.5" x2="268" y2="243.5" stroke="#52606D" stroke-width="1.2"/>
+  <circle cx="169.2" cy="239" r="4.2" fill="#FFFFFF" stroke="#564998" stroke-width="1.7"/>
+  <text x="116" y="253" class="axis-xxs" fill="#768390">0%</text>
+  <text x="169.2" y="231.5" text-anchor="middle" class="axis-xxs" fill="#564998">35%</text>
+  <text x="268" y="253" text-anchor="end" class="axis-xxs" fill="#768390">100%</text>
+  <text x="302" y="242" text-anchor="end" class="axis-xxs" fill="#52606D">step</text>
+  <rect x="50" y="272" width="254" height="29" rx="5.5" fill="#F2F0FA" stroke="#BEB5E5" stroke-width="0.9"/>
+  <text x="58" y="284" class="axis-xs" fill="#3E3375">DerivedParam AST:</text>
+  <text x="58" y="296" class="mono-xs" fill="#2E3B47">mix = param("mix_pct") * 0.01</text>
+  <rect x="40" y="326" width="274" height="378" rx="8" fill="#FFFFFF" stroke="#B8C4D1" stroke-width="1.1" filter="url(#card-shadow)"/>
+  <text x="52" y="345" class="sub-hdr" fill="#17202A">Typed Signal-Flow DAG</text>
+  <text x="302" y="345" text-anchor="end" class="mono-xs" fill="#3E3375">DspGraph</text>
+  <line x1="50" y1="353" x2="304" y2="353" stroke="#D6DDE5" stroke-width="0.85"/>
+  <line x1="177" y1="383" x2="177" y2="402" stroke="#235E8A" stroke-width="2.1" marker-end="url(#arr-blue-sm)"/>
+  <line x1="177" y1="429" x2="177" y2="452" stroke="#235E8A" stroke-width="2.1"/>
+  <circle cx="177" cy="452" r="3.2" fill="#235E8A"/>
+  <path d="M 177 452 L 108 452 L 108 478" fill="none" stroke="#235E8A" stroke-width="2.0" marker-end="url(#arr-blue-sm)"/>
+  <path d="M 177 452 L 246 452 L 246 478" fill="none" stroke="#52606D" stroke-width="1.65" marker-end="url(#arr-ink-sm)"/>
+  <path d="M 108 510 L 108 562 L 135 562" fill="none" stroke="#235E8A" stroke-width="2.0" marker-end="url(#arr-blue-sm)"/>
+  <path d="M 246 510 L 246 562 L 219 562" fill="none" stroke="#B5621E" stroke-width="1.8" stroke-dasharray="3 2.2" marker-end="url(#arr-amb-sm)"/>
+  <line x1="177" y1="575" x2="177" y2="593" stroke="#564998" stroke-width="2.0" stroke-dasharray="5 2.5" marker-end="url(#arr-vio-sm)"/>
+  <rect x="121" y="360" width="112" height="22" rx="11" fill="#EEF5FA" stroke="#235E8A" stroke-width="1.2"/>
+  <text x="177" y="374.2" text-anchor="middle" class="mono-xs" fill="#184568">input(stereo)</text>
+  <rect x="103" y="403" width="148" height="26" rx="5.5" fill="#F8FAFC" stroke="#564998" stroke-width="1.2"/>
+  <text x="177" y="419.2" text-anchor="middle" class="mono-xs" fill="#17202A">svf_ls &#x2192; svf_hs</text>
+  <rect x="54" y="479" width="108" height="30" rx="5.5" fill="#EEF5FA" stroke="#235E8A" stroke-width="1.2"/>
+  <text x="108" y="493" text-anchor="middle" class="mono-xs" fill="#184568">anti_alias</text>
+  <text x="108" y="504" text-anchor="middle" class="axis-xxs" fill="#52606D">ADAA1 / 2&#x00D7; OS</text>
+  <rect x="72" y="513" width="72" height="15" rx="7.5" fill="#FBF0EF" stroke="#BA322D" stroke-width="0.9"/>
+  <text x="108" y="523.2" text-anchor="middle" class="axis-xxs" fill="#92221E">pdc: +5 smp</text>
+  <rect x="192" y="479" width="108" height="30" rx="5.5" fill="#FDF5EC" stroke="#B5621E" stroke-width="1.15"/>
+  <text x="246" y="493" text-anchor="middle" class="mono-xs" fill="#8C4812">dry / sc_env</text>
+  <text x="246" y="504" text-anchor="middle" class="axis-xxs" fill="#52606D">ctrl rate env</text>
+  <rect x="210" y="513" width="72" height="15" rx="7.5" fill="#F8FAFC" stroke="#B8C4D1" stroke-width="0.9"/>
+  <text x="246" y="523.2" text-anchor="middle" class="axis-xxs" fill="#52606D">pdc: 0 smp</text>
+  <rect x="137" y="549" width="80" height="26" rx="13" fill="#17202A"/>
+  <text x="177" y="565.2" text-anchor="middle" class="pill-w">blend &#x2295;</text>
+  <rect x="111" y="595" width="132" height="24" rx="5.5" fill="#F2F0FA" stroke="#564998" stroke-width="1.15"/>
+  <text x="177" y="610.2" text-anchor="middle" class="mono-xs" fill="#3E3375">ms_stage &#x2192; out</text>
+  <rect x="50" y="636" width="254" height="58" rx="6" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <text x="58" y="649" class="micro-hdr" fill="#52606D">Static Wire Types (<tspan class="mono-xs" fill="#2E3B47">Signal.kind</tspan>)</text>
+  <line x1="58" y1="665" x2="80" y2="665" stroke="#235E8A" stroke-width="2.2"/>
+  <text x="86" y="668" class="axis-xs" fill="#2E3B47">stereo (2ch)</text>
+  <line x1="184" y1="665" x2="206" y2="665" stroke="#52606D" stroke-width="1.7"/>
+  <text x="212" y="668" class="axis-xs" fill="#2E3B47">mono (1ch)</text>
+  <line x1="58" y1="682" x2="80" y2="682" stroke="#564998" stroke-width="2.0" stroke-dasharray="5 2.5"/>
+  <text x="86" y="685" class="axis-xs" fill="#2E3B47">ms (M/S pair)</text>
+  <line x1="184" y1="682" x2="206" y2="682" stroke="#B5621E" stroke-width="1.8" stroke-dasharray="3 2.2"/>
+  <text x="212" y="685" class="axis-xs" fill="#2E3B47">ctrl (env/GR)</text>
+  <rect x="40" y="718" width="274" height="166" rx="8" fill="#FFFFFF" stroke="#B8C4D1" stroke-width="1.1" filter="url(#card-shadow)"/>
+  <text x="52" y="737" class="sub-hdr" fill="#17202A">38 Ops &#x00B7; 30 Built-In Plugins</text>
+  <line x1="50" y1="745" x2="304" y2="745" stroke="#D6DDE5" stroke-width="0.85"/>
+  <rect x="51" y="754" width="122" height="22" rx="5" fill="#EEF5FA" stroke="#A9CAE3" stroke-width="0.9"/>
+  <text x="59" y="768.2" class="micro-lbl" fill="#184568">Dynamics</text>
+  <text x="165" y="768.2" text-anchor="end" class="mono-xs" fill="#184568">11</text>
+  <rect x="179" y="754" width="122" height="22" rx="5" fill="#F2F0FA" stroke="#BEB5E5" stroke-width="0.9"/>
+  <text x="187" y="768.2" class="micro-lbl" fill="#3E3375">Spectral</text>
+  <text x="293" y="768.2" text-anchor="end" class="mono-xs" fill="#3E3375">5</text>
+  <rect x="51" y="781" width="122" height="22" rx="5" fill="#EDF6F3" stroke="#9ACBB9" stroke-width="0.9"/>
+  <text x="59" y="795.2" class="micro-lbl" fill="#165041">EQ / M-S</text>
+  <text x="165" y="795.2" text-anchor="end" class="mono-xs" fill="#165041">4</text>
+  <rect x="179" y="781" width="122" height="22" rx="5" fill="#FDF5EC" stroke="#E5BE8F" stroke-width="0.9"/>
+  <text x="187" y="795.2" class="micro-lbl" fill="#8C4812">Saturation</text>
+  <text x="293" y="795.2" text-anchor="end" class="mono-xs" fill="#8C4812">4</text>
+  <rect x="51" y="808" width="122" height="22" rx="5" fill="#EEF5FA" stroke="#A9CAE3" stroke-width="0.9"/>
+  <text x="59" y="822.2" class="micro-lbl" fill="#184568">Spatial</text>
+  <text x="165" y="822.2" text-anchor="end" class="mono-xs" fill="#184568">3</text>
+  <rect x="179" y="808" width="122" height="22" rx="5" fill="#F8FAFC" stroke="#B8C4D1" stroke-width="0.9"/>
+  <text x="187" y="822.2" class="micro-lbl" fill="#52606D">Utility</text>
+  <text x="293" y="822.2" text-anchor="end" class="mono-xs" fill="#52606D">2</text>
+  <rect x="51" y="835" width="122" height="22" rx="5" fill="#FBF0EF" stroke="#E2A9A5" stroke-width="0.9"/>
+  <text x="59" y="849.2" class="micro-lbl" fill="#92221E">Limiting</text>
+  <text x="165" y="849.2" text-anchor="end" class="mono-xs" fill="#92221E">1</text>
+  <rect x="179" y="835" width="122" height="22" rx="5" fill="#17202A" stroke="#17202A" stroke-width="0.9"/>
+  <text x="187" y="849.2" class="micro-lbl" fill="#FFFFFF">Total IR</text>
+  <text x="293" y="849.2" text-anchor="end" class="mono-xs" fill="#FFFFFF">30</text>
+  <text x="177.0" y="876" text-anchor="middle" class="mono-xs" fill="#52606D">65 mypy-clean modules (&#x2264; 504 LOC)</text>
+  <!-- ==================== STAGE 2: STATIC COMPILER & OPTIMIZATION PASSES ==================== -->
+  <rect x="368" y="82" width="374" height="814" rx="11" fill="#FDF5EC" fill-opacity="0.54" stroke="#E5BE8F" stroke-width="1.25"/>
+  <circle cx="389" cy="104" r="10.5" fill="#17202A"/>
+  <text x="389" y="107.8" text-anchor="middle" class="step-num">2</text>
+  <text x="406" y="108" class="stage-hdr" fill="#17202A">STATIC COMPILER PASSES</text>
+  <rect x="608" y="93.5" width="122" height="21" rx="10.5" fill="#FFFFFF" stroke="#E5BE8F" stroke-width="1"/>
+  <circle cx="619" cy="104" r="3.2" fill="#B5621E"/>
+  <text x="627.5" y="107.57" class="chip-txt" fill="#8C4812">dsp_graph.passes</text>
+  <rect x="380" y="124" width="350" height="180" rx="8" fill="#FFFFFF" stroke="#B8C4D1" stroke-width="1.1" filter="url(#card-shadow)"/>
+  <text x="392" y="143" class="sub-hdr" fill="#8C4812">1. LTI Chain Fusion</text>
+  <text x="718" y="143" text-anchor="end" class="mono-xs" fill="#52606D">lti_fusion.py</text>
+  <line x1="390" y1="151" x2="720" y2="151" stroke="#D6DDE5" stroke-width="0.85"/>
+  <text x="458" y="166" text-anchor="middle" class="axis-xs" fill="#52606D">Before: 3&#x00D7; cascaded LTI</text>
+  <rect x="392" y="182" width="37" height="44" rx="5" fill="#F8FAFC" stroke="#B8C4D1" stroke-width="1.1"/>
+  <text x="410.5" y="201" text-anchor="middle" class="micro-hdr" fill="#2E3B47">SVF₁</text>
+  <text x="410.5" y="215" text-anchor="middle" class="axis-xxs" fill="#768390">H<tspan dy="1.5" font-size="6">1</tspan></text>
+  <line x1="429" y1="204" x2="438" y2="204" stroke="#52606D" stroke-width="1.3" marker-end="url(#arr-ink-sm)"/>
+  <rect x="439" y="182" width="37" height="44" rx="5" fill="#F8FAFC" stroke="#B8C4D1" stroke-width="1.1"/>
+  <text x="457.5" y="201" text-anchor="middle" class="micro-hdr" fill="#2E3B47">SVF₂</text>
+  <text x="457.5" y="215" text-anchor="middle" class="axis-xxs" fill="#768390">H<tspan dy="1.5" font-size="6">2</tspan></text>
+  <line x1="476" y1="204" x2="485" y2="204" stroke="#52606D" stroke-width="1.3" marker-end="url(#arr-ink-sm)"/>
+  <rect x="486" y="182" width="37" height="44" rx="5" fill="#F8FAFC" stroke="#B8C4D1" stroke-width="1.1"/>
+  <text x="504.5" y="201" text-anchor="middle" class="micro-hdr" fill="#2E3B47">BQ₃</text>
+  <text x="504.5" y="215" text-anchor="middle" class="axis-xxs" fill="#768390">H<tspan dy="1.5" font-size="6">3</tspan></text>
+  <rect x="388" y="176" width="139" height="56" rx="7" fill="none" stroke="#B5621E" stroke-width="1.1" stroke-dasharray="3.5 2"/>
+  <line x1="530" y1="204" x2="562" y2="204" stroke="#B5621E" stroke-width="2.1" marker-end="url(#arr-amb)"/>
+  <text x="546" y="196" text-anchor="middle" class="axis-xxs" fill="#8C4812">fuse</text>
+  <text x="643.0" y="166" text-anchor="middle" class="axis-xs" fill="#184568">After: 1&#x00D7; Fused FFT Node</text>
+  <rect x="568" y="170" width="150" height="92" rx="6" fill="#EEF5FA" stroke="#235E8A" stroke-width="1.35"/>
+  <rect x="576" y="189" width="134" height="52" rx="4" fill="#FFFFFF" stroke="#A9CAE3" stroke-width="0.85"/>
+  <text x="643.0" y="184" text-anchor="middle" class="math-xs" fill="#184568">H(e<tspan dy="-2.5" font-size="6.8">j&#x03C9;</tspan><tspan dy="2.5">) = &#x220F; H</tspan><tspan dy="1.8" font-size="6.8">k</tspan></text>
+  <line x1="580" y1="216" x2="706" y2="216" stroke="#D6DDE5" stroke-width="0.85"/>
+  <path d="M 580 229 C 580.68 228.4, 582.71 226.44, 584.06 225.41 C 585.42 224.38, 586.77 223.56, 588.13 222.82 C 589.48 222.07, 590.84 221.48, 592.19 220.93 C 593.55 220.39, 594.9 219.96, 596.26 219.57 C 597.61 219.18, 598.97 218.87, 600.32 218.6 C 601.68 218.32, 603.03 218.1, 604.39 217.93 C 605.74 217.76, 607.1 217.62, 608.45 217.57 C 609.81 217.52, 611.16 217.51, 612.52 217.63 C 613.87 217.75, 615.23 217.95, 616.58 218.31 C 617.94 218.67, 619.29 219.18, 620.65 219.79 C 622 220.41, 623.35 221.25, 624.71 222.02 C 626.06 222.79, 627.42 223.74, 628.77 224.42 C 630.13 225.09, 631.48 225.78, 632.84 226.06 C 634.19 226.34, 635.55 226.39, 636.9 226.12 C 638.26 225.85, 639.61 225.2, 640.97 224.46 C 642.32 223.73, 643.68 222.66, 645.03 221.71 C 646.39 220.76, 647.74 219.68, 649.1 218.77 C 650.45 217.87, 651.81 217.02, 653.16 216.3 C 654.52 215.57, 655.87 214.98, 657.23 214.42 C 658.58 213.87, 659.94 213.42, 661.29 212.96 C 662.65 212.5, 664 212.1, 665.35 211.67 C 666.71 211.25, 668.06 210.84, 669.42 210.42 C 670.77 210.01, 672.13 209.59, 673.48 209.2 C 674.84 208.8, 676.19 208.41, 677.55 208.05 C 678.9 207.69, 680.26 207.35, 681.61 207.04 C 682.97 206.74, 684.32 206.47, 685.68 206.22 C 687.03 205.98, 688.39 205.77, 689.74 205.58 C 691.1 205.39, 692.45 205.24, 693.81 205.1 C 695.16 204.97, 696.52 204.86, 697.87 204.76 C 699.23 204.66, 700.58 204.59, 701.94 204.52 C 703.29 204.45, 705.32 204.38, 706 204.35 L 706 216 L 580 216 Z" fill="#D5E7F5" opacity="0.65"/>
+  <path d="M 580 229 C 580.68 228.4, 582.71 226.44, 584.06 225.41 C 585.42 224.38, 586.77 223.56, 588.13 222.82 C 589.48 222.07, 590.84 221.48, 592.19 220.93 C 593.55 220.39, 594.9 219.96, 596.26 219.57 C 597.61 219.18, 598.97 218.87, 600.32 218.6 C 601.68 218.32, 603.03 218.1, 604.39 217.93 C 605.74 217.76, 607.1 217.62, 608.45 217.57 C 609.81 217.52, 611.16 217.51, 612.52 217.63 C 613.87 217.75, 615.23 217.95, 616.58 218.31 C 617.94 218.67, 619.29 219.18, 620.65 219.79 C 622 220.41, 623.35 221.25, 624.71 222.02 C 626.06 222.79, 627.42 223.74, 628.77 224.42 C 630.13 225.09, 631.48 225.78, 632.84 226.06 C 634.19 226.34, 635.55 226.39, 636.9 226.12 C 638.26 225.85, 639.61 225.2, 640.97 224.46 C 642.32 223.73, 643.68 222.66, 645.03 221.71 C 646.39 220.76, 647.74 219.68, 649.1 218.77 C 650.45 217.87, 651.81 217.02, 653.16 216.3 C 654.52 215.57, 655.87 214.98, 657.23 214.42 C 658.58 213.87, 659.94 213.42, 661.29 212.96 C 662.65 212.5, 664 212.1, 665.35 211.67 C 666.71 211.25, 668.06 210.84, 669.42 210.42 C 670.77 210.01, 672.13 209.59, 673.48 209.2 C 674.84 208.8, 676.19 208.41, 677.55 208.05 C 678.9 207.69, 680.26 207.35, 681.61 207.04 C 682.97 206.74, 684.32 206.47, 685.68 206.22 C 687.03 205.98, 688.39 205.77, 689.74 205.58 C 691.1 205.39, 692.45 205.24, 693.81 205.1 C 695.16 204.97, 696.52 204.86, 697.87 204.76 C 699.23 204.66, 700.58 204.59, 701.94 204.52 C 703.29 204.45, 705.32 204.38, 706 204.35" fill="none" stroke="#235E8A" stroke-width="1.9"/>
+  <text x="643.0" y="255" text-anchor="middle" class="mono-xs" fill="#184568">1&#x00D7; rFFT multiply</text>
+  <text x="555.0" y="293" text-anchor="middle" class="micro-lbl" fill="#52606D">Fused vs. unfused forward &amp; backward diff &lt; 1e&#x2212;5</text>
+  <rect x="380" y="318" width="350" height="180" rx="8" fill="#FFFFFF" stroke="#B8C4D1" stroke-width="1.1" filter="url(#card-shadow)"/>
+  <text x="392" y="337" class="sub-hdr" fill="#8C4812">2. Parallel Env Batching</text>
+  <text x="718" y="337" text-anchor="end" class="mono-xs" fill="#52606D">env_batching.py</text>
+  <line x1="390" y1="345" x2="720" y2="345" stroke="#D6DDE5" stroke-width="0.85"/>
+  <text x="456" y="360" text-anchor="middle" class="axis-xs" fill="#52606D">4&#x00D7; Independent AR Bands</text>
+  <rect x="392" y="369" width="130" height="19" rx="4" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <text x="398" y="381.5" class="axis-xxs" fill="#235E8A">Sub</text>
+  <path d="M 424 383 C 424.79 383, 427.16 383, 428.74 383 C 430.32 383, 431.89 384.24, 433.47 383 C 435.05 381.76, 436.63 376.55, 438.21 375.57 C 439.79 374.59, 441.37 376.64, 442.95 377.1 C 444.53 377.57, 446.11 377.98, 447.68 378.37 C 449.26 378.76, 450.84 379.1, 452.42 379.42 C 454 379.74, 455.58 380.03, 457.16 380.29 C 458.74 380.56, 460.32 380.79, 461.89 381.01 C 463.47 381.23, 465.05 381.43, 466.63 381.61 C 468.21 381.79, 469.79 381.95, 471.37 382.1 C 472.95 382.26, 474.53 382.39, 476.11 382.52 C 477.68 382.64, 479.26 382.75, 480.84 382.86 C 482.42 382.96, 484 383.05, 485.58 383.14 C 487.16 383.22, 488.74 383.3, 490.32 383.37 C 491.89 383.44, 493.47 383.51, 495.05 383.56 C 496.63 383.62, 498.21 383.68, 499.79 383.72 C 501.37 383.77, 502.95 383.82, 504.53 383.86 C 506.11 383.9, 507.68 383.93, 509.26 383.97 C 510.84 384, 513.21 384.04, 514 384.06" fill="none" stroke="#235E8A" stroke-width="1.5"/>
+  <rect x="392" y="392" width="130" height="19" rx="4" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <text x="398" y="404.5" class="axis-xxs" fill="#564998">Low</text>
+  <path d="M 424 406 C 424.79 406, 427.16 406, 428.74 406 C 430.32 406, 431.89 406, 433.47 406 C 435.05 406, 436.63 407.32, 438.21 406 C 439.79 404.68, 441.37 399.13, 442.95 398.08 C 444.53 397.03, 446.11 399.21, 447.68 399.7 C 449.26 400.19, 450.84 400.63, 452.42 401.03 C 454 401.44, 455.58 401.81, 457.16 402.14 C 458.74 402.48, 460.32 402.78, 461.89 403.06 C 463.47 403.34, 465.05 403.59, 466.63 403.82 C 468.21 404.05, 469.79 404.26, 471.37 404.45 C 472.95 404.64, 474.53 404.81, 476.11 404.97 C 477.68 405.13, 479.26 405.28, 480.84 405.41 C 482.42 405.54, 484 405.66, 485.58 405.77 C 487.16 405.87, 488.74 405.97, 490.32 406.06 C 491.89 406.15, 493.47 406.23, 495.05 406.31 C 496.63 406.38, 498.21 406.45, 499.79 406.51 C 501.37 406.58, 502.95 406.63, 504.53 406.68 C 506.11 406.73, 507.68 406.78, 509.26 406.82 C 510.84 406.87, 513.21 406.92, 514 406.94" fill="none" stroke="#564998" stroke-width="1.5"/>
+  <rect x="392" y="415" width="130" height="19" rx="4" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <text x="398" y="427.5" class="axis-xxs" fill="#B5621E">Mid</text>
+  <path d="M 424 429 C 424.79 429, 427.16 429, 428.74 429 C 430.32 429, 431.89 429, 433.47 429 C 435.05 429, 436.63 429, 438.21 429 C 439.79 429, 441.37 430.43, 442.95 429 C 444.53 427.57, 446.11 421.55, 447.68 420.41 C 449.26 419.27, 450.84 421.61, 452.42 422.14 C 454 422.67, 455.58 423.14, 457.16 423.57 C 458.74 424.01, 460.32 424.4, 461.89 424.76 C 463.47 425.12, 465.05 425.44, 466.63 425.74 C 468.21 426.04, 469.79 426.31, 471.37 426.56 C 472.95 426.81, 474.53 427.03, 476.11 427.23 C 477.68 427.44, 479.26 427.62, 480.84 427.79 C 482.42 427.96, 484 428.12, 485.58 428.26 C 487.16 428.4, 488.74 428.52, 490.32 428.64 C 491.89 428.76, 493.47 428.86, 495.05 428.96 C 496.63 429.06, 498.21 429.14, 499.79 429.22 C 501.37 429.3, 502.95 429.38, 504.53 429.44 C 506.11 429.51, 507.68 429.57, 509.26 429.62 C 510.84 429.68, 513.21 429.75, 514 429.77" fill="none" stroke="#B5621E" stroke-width="1.5"/>
+  <rect x="392" y="438" width="130" height="19" rx="4" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <text x="398" y="450.5" class="axis-xxs" fill="#226F5B">Air</text>
+  <path d="M 424 452 C 424.79 452, 427.16 452, 428.74 452 C 430.32 452, 431.89 452, 433.47 452 C 435.05 452, 436.63 452, 438.21 452 C 439.79 452, 441.37 452, 442.95 452 C 444.53 452, 446.11 452, 447.68 452 C 449.26 452, 450.84 453.24, 452.42 452 C 454 450.76, 455.58 445.53, 457.16 444.54 C 458.74 443.55, 460.32 445.61, 461.89 446.08 C 463.47 446.54, 465.05 446.96, 466.63 447.35 C 468.21 447.74, 469.79 448.08, 471.37 448.4 C 472.95 448.72, 474.53 449.01, 476.11 449.28 C 477.68 449.54, 479.26 449.78, 480.84 450 C 482.42 450.22, 484 450.42, 485.58 450.6 C 487.16 450.78, 488.74 450.94, 490.32 451.1 C 491.89 451.25, 493.47 451.38, 495.05 451.51 C 496.63 451.63, 498.21 451.75, 499.79 451.85 C 501.37 451.95, 502.95 452.05, 504.53 452.13 C 506.11 452.22, 507.68 452.3, 509.26 452.37 C 510.84 452.44, 513.21 452.53, 514 452.56" fill="none" stroke="#226F5B" stroke-width="1.5"/>
+  <line x1="528" y1="412" x2="562" y2="412" stroke="#B5621E" stroke-width="2.1" marker-end="url(#arr-amb)"/>
+  <text x="545" y="404" text-anchor="middle" class="axis-xxs" fill="#8C4812">stack</text>
+  <text x="644.0" y="360" text-anchor="middle" class="axis-xs" fill="#184568">1&#x00D7; Batched Tensor Kernel</text>
+  <rect x="594.5" y="367.5" width="116" height="58" rx="6" fill="#EDF6F3" stroke="#9ACBB9" stroke-width="1.2"/>
+  <rect x="589" y="373" width="116" height="58" rx="6" fill="#FDF5EC" stroke="#E5BE8F" stroke-width="1.2"/>
+  <rect x="583.5" y="378.5" width="116" height="58" rx="6" fill="#F2F0FA" stroke="#BEB5E5" stroke-width="1.2"/>
+  <rect x="578" y="384" width="116" height="58" rx="6" fill="#EEF5FA" stroke="#235E8A" stroke-width="1.2"/>
+  <text x="636" y="406" text-anchor="middle" class="mono-sm" fill="#184568">[B, N<tspan dy="2" font-size="7.5">env</tspan><tspan dy="-2">, T]</tspan></text>
+  <text x="636" y="422" text-anchor="middle" class="micro-lbl" fill="#52606D">1&#x00D7; kernel launch</text>
+  <rect x="594" y="428" width="84" height="15" rx="7.5" fill="#235E8A" />
+  <text x="636" y="438.2" text-anchor="middle" class="axis-xxs" fill="#FFFFFF">CPU &#x00B7; Apple MPS</text>
+  <text x="555.0" y="487" text-anchor="middle" class="micro-lbl" fill="#52606D">Coalesces parallel followers &#x00B7; finite grads for B &#x2265; 1</text>
+  <rect x="380" y="512" width="350" height="180" rx="8" fill="#FFFFFF" stroke="#B8C4D1" stroke-width="1.1" filter="url(#card-shadow)"/>
+  <text x="392" y="531" class="sub-hdr" fill="#8C4812">3. Branch PDC Alignment</text>
+  <text x="718" y="531" text-anchor="end" class="mono-xs" fill="#52606D">pdc_align.py</text>
+  <line x1="390" y1="539" x2="720" y2="539" stroke="#D6DDE5" stroke-width="0.85"/>
+  <line x1="398" y1="604" x2="424" y2="604" stroke="#17202A" stroke-width="1.8"/>
+  <circle cx="424" cy="604" r="3.2" fill="#17202A"/>
+  <path d="M 424 604 L 424 574 L 454 574" fill="none" stroke="#235E8A" stroke-width="1.8" marker-end="url(#arr-blue-sm)"/>
+  <rect x="458" y="558" width="122" height="32" rx="5.5" fill="#EEF5FA" stroke="#235E8A" stroke-width="1.2"/>
+  <text x="519" y="573" text-anchor="middle" class="micro-hdr" fill="#184568">Wet (2&#x00D7; OS / WOLA)</text>
+  <text x="519" y="585" text-anchor="middle" class="mono-xs" fill="#52606D">latency = &#x0394; smp</text>
+  <path d="M 580 574 L 636 574 L 636 590" fill="none" stroke="#235E8A" stroke-width="1.8" marker-end="url(#arr-blue-sm)"/>
+  <path d="M 424 604 L 424 634 L 454 634" fill="none" stroke="#52606D" stroke-width="1.65" marker-end="url(#arr-ink-sm)"/>
+  <rect x="458" y="617" width="122" height="34" rx="5.5" fill="#FBF0EF" stroke="#BA322D" stroke-width="1.3" stroke-dasharray="3.5 2"/>
+  <text x="519" y="633" text-anchor="middle" class="math-sm" fill="#92221E">z<tspan dy="-3.5" font-size="7.5">&#x2212;&#x0394;</tspan><tspan dy="3.5" class="micro-hdr" fill="#92221E"> Ring Delay</tspan></text>
+  <text x="519" y="646" text-anchor="middle" class="axis-xxs" fill="#92221E">auto-inserted PDC</text>
+  <path d="M 580 634 L 636 634 L 636 618" fill="none" stroke="#BA322D" stroke-width="1.8" marker-end="url(#arr-rose-sm)"/>
+  <circle cx="636" cy="604" r="12.5" fill="#17202A"/>
+  <line x1="630.5" y1="604" x2="641.5" y2="604" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round"/>
+  <line x1="636" y1="598.5" x2="636" y2="609.5" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round"/>
+  <line x1="648.5" y1="604" x2="712" y2="604" stroke="#226F5B" stroke-width="2.0" marker-end="url(#arr-em-sm)"/>
+  <rect x="654" y="575" width="56" height="17" rx="8.5" fill="#EDF6F3" stroke="#9ACBB9" stroke-width="0.9"/>
+  <text x="682" y="586.2" text-anchor="middle" class="axis-xxs" fill="#165041">t&#x2081; = t&#x2082;</text>
+  <text x="682" y="620" text-anchor="middle" class="axis-xxs" fill="#165041">aligned</text>
+  <text x="555.0" y="681" text-anchor="middle" class="micro-lbl" fill="#52606D">Exact integer ring buffers &#x00B7; zero comb-filtering</text>
+  <rect x="380" y="706" width="350" height="178" rx="8" fill="#FFFFFF" stroke="#B8C4D1" stroke-width="1.1" filter="url(#card-shadow)"/>
+  <text x="392" y="725" class="sub-hdr" fill="#8C4812">4. EEL2 Memory Allocator &amp; Lint</text>
+  <text x="718" y="725" text-anchor="end" class="mono-xs" fill="#52606D">eel_allocator.py</text>
+  <line x1="390" y1="733" x2="720" y2="733" stroke="#D6DDE5" stroke-width="0.85"/>
+  <text x="394" y="749" class="axis-xs" fill="#52606D">Static EEL2 Scratch Heap (non-overlapping pow2 slots)</text>
+  <rect x="394" y="755" width="322" height="36" rx="5" fill="#F8FAFC" stroke="#B8C4D1" stroke-width="1"/>
+  <rect x="395.2" y="756.5" width="42.68" height="33" rx="3.5" fill="#EEF5FA" stroke="#235E8A" stroke-width="1"/>
+  <text x="416.54" y="776.5" text-anchor="middle" class="micro-hdr" fill="#184568">SVF</text>
+  <text x="396" y="803" class="axis-xxs" fill="#768390">0</text>
+  <rect x="440.28" y="756.5" width="74.88" height="33" rx="3.5" fill="#F2F0FA" stroke="#564998" stroke-width="1"/>
+  <text x="477.72" y="776.5" text-anchor="middle" class="micro-hdr" fill="#3E3375">WOLA</text>
+  <text x="441.08" y="803" class="axis-xxs" fill="#768390">4K</text>
+  <rect x="517.56" y="756.5" width="78.1" height="33" rx="3.5" fill="#EDF6F3" stroke="#226F5B" stroke-width="1"/>
+  <text x="556.61" y="776.5" text-anchor="middle" class="micro-hdr" fill="#165041">FDN</text>
+  <text x="518.36" y="803" class="axis-xxs" fill="#768390">12K</text>
+  <rect x="598.06" y="756.5" width="71.66" height="33" rx="3.5" fill="#FDF5EC" stroke="#B5621E" stroke-width="1"/>
+  <text x="633.89" y="776.5" text-anchor="middle" class="micro-hdr" fill="#8C4812">Delay/PDC</text>
+  <text x="598.86" y="803" class="axis-xxs" fill="#768390">20K</text>
+  <rect x="672.12" y="756.5" width="42.68" height="33" rx="3.5" fill="#F8FAFC" stroke="#B8C4D1" stroke-width="1"/>
+  <text x="693.46" y="776.5" text-anchor="middle" class="micro-hdr" fill="#768390">free</text>
+  <text x="672.92" y="803" class="axis-xxs" fill="#768390">28K</text>
+  <text x="715" y="803" text-anchor="end" class="axis-xxs" fill="#768390">64K</text>
+  <rect x="394" y="818" width="322" height="34" rx="6" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.9"/>
+  <text x="404" y="832" class="micro-hdr" fill="#2E3B47">Case-Collision Lint:</text>
+  <rect x="504" y="823" width="98" height="24" rx="4" fill="#FBF0EF" stroke="#E2A9A5" stroke-width="0.85"/>
+  <text x="553" y="837.5" text-anchor="middle" class="mono-xs" fill="#92221E">&#x2717; gainL &#x2261; gainl</text>
+  <rect x="608" y="823" width="100" height="24" rx="12" fill="#EDF6F3" stroke="#226F5B" stroke-width="0.9"/>
+  <text x="658" y="838" text-anchor="middle" class="micro-hdr" fill="#165041">&#x2713; 0 collisions</text>
+  <text x="404" y="845" class="axis-xxs" fill="#52606D">EEL2 is case-insensitive</text>
+  <text x="555.0" y="873" text-anchor="middle" class="micro-lbl" fill="#52606D">Zero buffer overlap &#x00B7; deterministic memory layout</text>
+  <!-- ==================== STAGE 3a: PYTORCH / MPS DIFFERENTIABLE BACKEND ==================== -->
+  <rect x="796" y="82" width="634" height="394" rx="12" fill="#EEF5FA" fill-opacity="0.60" stroke="#235E8A" stroke-width="1.65" filter="url(#hero-shadow)"/>
+  <circle cx="818" cy="104" r="11" fill="#235E8A"/>
+  <text x="818" y="107.8" text-anchor="middle" class="step-num">3a</text>
+  <text x="836" y="108" class="hero-hdr" fill="#17202A">PYTORCH / MPS BACKEND</text>
+  <rect x="1126" y="93.5" width="134" height="21" rx="10.5" fill="#FFFFFF" stroke="#A9CAE3" stroke-width="1"/>
+  <circle cx="1137" cy="104" r="3.2" fill="#235E8A"/>
+  <text x="1145.5" y="107.57" class="chip-txt" fill="#184568">torch_compiler.py</text>
+  <rect x="1268" y="93.5" width="150" height="21" rx="10.5" fill="#FFFFFF" stroke="#A9CAE3" stroke-width="1"/>
+  <text x="1343" y="107.57" text-anchor="middle" class="chip-txt" fill="#184568">B &#x2265; 1 &#x00B7; CPU / MPS / CUDA</text>
+  <rect x="810" y="126" width="294" height="142" rx="8" fill="#FFFFFF" stroke="#A9CAE3" stroke-width="1.2"/>
+  <text x="821" y="144" class="sub-hdr" fill="#184568">BoundedParamModule</text>
+  <text x="1093" y="144" text-anchor="end" class="mono-xs" fill="#52606D">bounded_param.py</text>
+  <rect x="821" y="152" width="272" height="88" rx="5" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <line x1="829" y1="167" x2="1085" y2="167" stroke="#E2A9A5" stroke-width="1.1" stroke-dasharray="3.5 2"/>
+  <line x1="829" y1="226" x2="1085" y2="226" stroke="#E2A9A5" stroke-width="1.1" stroke-dasharray="3.5 2"/>
+  <text x="832" y="163.5" class="axis-xxs" fill="#92221E">max bound</text>
+  <text x="1082" y="235.5" text-anchor="end" class="axis-xxs" fill="#92221E">min bound</text>
+  <line x1="957" y1="158" x2="957" y2="234" stroke="#D6DDE5" stroke-width="0.9"/>
+  <path d="M 835 225.16 C 835.95 225.12, 838.78 225.03, 840.67 224.95 C 842.57 224.88, 844.46 224.79, 846.35 224.7 C 848.24 224.61, 850.13 224.51, 852.02 224.39 C 853.91 224.28, 855.81 224.15, 857.7 224.01 C 859.59 223.87, 861.48 223.71, 863.37 223.54 C 865.26 223.37, 867.16 223.18, 869.05 222.97 C 870.94 222.76, 872.83 222.54, 874.72 222.28 C 876.61 222.03, 878.5 221.75, 880.4 221.45 C 882.29 221.15, 884.18 220.82, 886.07 220.46 C 887.96 220.1, 889.85 219.71, 891.74 219.29 C 893.64 218.87, 895.53 218.41, 897.42 217.92 C 899.31 217.43, 901.2 216.91, 903.09 216.36 C 904.98 215.8, 906.88 215.21, 908.77 214.6 C 910.66 213.98, 912.55 213.33, 914.44 212.67 C 916.33 212, 918.22 211.31, 920.12 210.61 C 922.01 209.92, 923.9 209.2, 925.79 208.51 C 927.68 207.82, 929.57 207.11, 931.47 206.46 C 933.36 205.81, 935.25 205.16, 937.14 204.58 C 939.03 204.01, 940.92 203.47, 942.81 203.02 C 944.71 202.57, 946.6 202.18, 948.49 201.89 C 950.38 201.6, 952.27 201.39, 954.16 201.3 C 956.05 201.2, 957.95 201.2, 959.84 201.3 C 961.73 201.39, 963.62 201.6, 965.51 201.89 C 967.4 202.18, 969.29 202.57, 971.19 203.02 C 973.08 203.47, 974.97 204.01, 976.86 204.58 C 978.75 205.16, 980.64 205.81, 982.53 206.46 C 984.43 207.11, 986.32 207.82, 988.21 208.51 C 990.1 209.2, 991.99 209.92, 993.88 210.61 C 995.78 211.31, 997.67 212, 999.56 212.67 C 1001.45 213.33, 1003.34 213.98, 1005.23 214.6 C 1007.12 215.21, 1009.02 215.8, 1010.91 216.36 C 1012.8 216.91, 1014.69 217.43, 1016.58 217.92 C 1018.47 218.41, 1020.36 218.87, 1022.26 219.29 C 1024.15 219.71, 1026.04 220.1, 1027.93 220.46 C 1029.82 220.82, 1031.71 221.15, 1033.6 221.45 C 1035.5 221.75, 1037.39 222.03, 1039.28 222.28 C 1041.17 222.54, 1043.06 222.76, 1044.95 222.97 C 1046.84 223.18, 1048.74 223.37, 1050.63 223.54 C 1052.52 223.71, 1054.41 223.87, 1056.3 224.01 C 1058.19 224.15, 1060.09 224.28, 1061.98 224.39 C 1063.87 224.51, 1065.76 224.61, 1067.65 224.7 C 1069.54 224.79, 1071.43 224.88, 1073.33 224.95 C 1075.22 225.03, 1078.05 225.12, 1079 225.16 L 1079 226 L 835 226 Z" fill="#F5D7D5" opacity="0.55"/>
+  <path d="M 835 225.49 C 835.95 225.47, 838.78 225.42, 840.67 225.37 C 842.57 225.32, 844.46 225.27, 846.35 225.22 C 848.24 225.16, 850.13 225.1, 852.02 225.03 C 853.91 224.95, 855.81 224.88, 857.7 224.79 C 859.59 224.7, 861.48 224.61, 863.37 224.5 C 865.26 224.39, 867.16 224.27, 869.05 224.14 C 870.94 224.01, 872.83 223.86, 874.72 223.7 C 876.61 223.53, 878.5 223.36, 880.4 223.16 C 882.29 222.95, 884.18 222.74, 886.07 222.49 C 887.96 222.25, 889.85 221.99, 891.74 221.69 C 893.64 221.39, 895.53 221.08, 897.42 220.72 C 899.31 220.36, 901.2 219.98, 903.09 219.56 C 904.98 219.13, 906.88 218.68, 908.77 218.17 C 910.66 217.67, 912.55 217.14, 914.44 216.55 C 916.33 215.96, 918.22 215.34, 920.12 214.66 C 922.01 213.99, 923.9 213.27, 925.79 212.5 C 927.68 211.73, 929.57 210.92, 931.47 210.06 C 933.36 209.21, 935.25 208.31, 937.14 207.37 C 939.03 206.43, 940.92 205.45, 942.81 204.45 C 944.71 203.44, 946.6 202.4, 948.49 201.34 C 950.38 200.29, 952.27 199.21, 954.16 198.13 C 956.05 197.05, 957.95 195.95, 959.84 194.87 C 961.73 193.79, 963.62 192.71, 965.51 191.66 C 967.4 190.6, 969.29 189.56, 971.19 188.55 C 973.08 187.55, 974.97 186.57, 976.86 185.63 C 978.75 184.69, 980.64 183.79, 982.53 182.94 C 984.43 182.08, 986.32 181.27, 988.21 180.5 C 990.1 179.73, 991.99 179.01, 993.88 178.34 C 995.78 177.66, 997.67 177.04, 999.56 176.45 C 1001.45 175.86, 1003.34 175.33, 1005.23 174.83 C 1007.12 174.32, 1009.02 173.87, 1010.91 173.44 C 1012.8 173.02, 1014.69 172.64, 1016.58 172.28 C 1018.47 171.92, 1020.36 171.61, 1022.26 171.31 C 1024.15 171.01, 1026.04 170.75, 1027.93 170.51 C 1029.82 170.26, 1031.71 170.05, 1033.6 169.84 C 1035.5 169.64, 1037.39 169.47, 1039.28 169.3 C 1041.17 169.14, 1043.06 168.99, 1044.95 168.86 C 1046.84 168.73, 1048.74 168.61, 1050.63 168.5 C 1052.52 168.39, 1054.41 168.3, 1056.3 168.21 C 1058.19 168.12, 1060.09 168.05, 1061.98 167.97 C 1063.87 167.9, 1065.76 167.84, 1067.65 167.78 C 1069.54 167.73, 1071.43 167.68, 1073.33 167.63 C 1075.22 167.58, 1078.05 167.53, 1079 167.51" fill="none" stroke="#235E8A" stroke-width="2.2"/>
+  <circle cx="959.84" cy="194.87" r="3.8" fill="#FFFFFF" stroke="#184568" stroke-width="1.7"/>
+  <text x="1083" y="198" text-anchor="end" class="math-xs" fill="#184568">&#x03B8; = a + (b&#x2212;a)&#x03C3;(u)</text>
+  <text x="832" y="221" class="axis-xxs" fill="#92221E">d&#x03B8;/du &gt; 0</text>
+  <text x="957.0" y="259" text-anchor="middle" class="micro-lbl" fill="#52606D">Smooth interior parameterization &#x00B7; zero clamping dead-zones</text>
+  <rect x="1122" y="126" width="294" height="142" rx="8" fill="#FFFFFF" stroke="#A9CAE3" stroke-width="1.2"/>
+  <text x="1133" y="144" class="sub-hdr" fill="#184568">Clarke-Adjoint O(1) AR Env</text>
+  <text x="1405" y="144" text-anchor="end" class="mono-xs" fill="#52606D">ar_env.py</text>
+  <rect x="1133" y="152" width="272" height="88" rx="5" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <line x1="1141" y1="200" x2="1397" y2="200" stroke="#B8C4D1" stroke-width="0.85"/>
+  <path d="M 1143 200 C 1143.89 200, 1146.57 200, 1148.36 200 C 1150.15 200, 1151.94 200, 1153.72 200 C 1155.51 200, 1157.3 200, 1159.09 200 C 1160.87 200, 1162.66 200, 1164.45 200 C 1166.23 200, 1168.02 200.05, 1169.81 200 C 1171.6 199.94, 1173.38 200.65, 1175.17 199.65 C 1176.96 198.65, 1178.74 197.97, 1180.53 194.02 C 1182.32 190.08, 1184.11 178.76, 1185.89 175.98 C 1187.68 173.2, 1189.47 174.17, 1191.26 177.33 C 1193.04 180.5, 1194.83 191.24, 1196.62 194.97 C 1198.4 198.71, 1200.19 198.9, 1201.98 199.74 C 1203.77 200.58, 1205.55 199.95, 1207.34 200 C 1209.13 200.04, 1210.91 200, 1212.7 200 C 1214.49 200, 1216.28 200, 1218.06 200 C 1219.85 200, 1221.64 200, 1223.43 200 C 1225.21 200, 1227 200, 1228.79 200 C 1230.57 200, 1232.36 200, 1234.15 200 C 1235.94 200, 1237.72 200, 1239.51 200 C 1241.3 200, 1243.09 200, 1244.87 200 C 1246.66 200, 1248.45 200, 1250.23 200 C 1252.02 200, 1253.81 200, 1255.6 200 C 1257.38 200, 1259.17 200, 1260.96 200 C 1262.74 200, 1264.53 200, 1266.32 200 C 1268.11 200, 1269.89 200.01, 1271.68 200 C 1273.47 199.99, 1275.26 200.16, 1277.04 199.94 C 1278.83 199.72, 1280.62 200.24, 1282.4 198.66 C 1284.19 197.07, 1285.98 193.78, 1287.77 190.42 C 1289.55 187.06, 1291.34 179.44, 1293.13 178.5 C 1294.91 177.56, 1296.7 181.78, 1298.49 184.8 C 1300.28 187.82, 1302.06 194.12, 1303.85 196.61 C 1305.64 199.11, 1307.43 199.2, 1309.21 199.76 C 1311 200.33, 1312.79 199.96, 1314.57 199.99 C 1316.36 200.03, 1318.15 200, 1319.94 200 C 1321.72 200, 1323.51 200, 1325.3 200 C 1327.09 200, 1328.87 200, 1330.66 200 C 1332.45 200, 1334.23 200, 1336.02 200 C 1337.81 200, 1339.6 200, 1341.38 200 C 1343.17 200, 1344.96 200, 1346.74 200 C 1348.53 200, 1350.32 200, 1352.11 200 C 1353.89 200, 1355.68 200, 1357.47 200 C 1359.26 200, 1361.04 200, 1362.83 200 C 1364.62 200, 1366.4 200, 1368.19 200 C 1369.98 200, 1371.77 200, 1373.55 200 C 1375.34 200, 1377.13 200, 1378.91 200 C 1380.7 200, 1382.49 200, 1384.28 200 C 1386.06 200, 1387.85 200, 1389.64 200 C 1391.43 200, 1394.11 200, 1395 200" fill="none" stroke="#B5621E" stroke-width="1.25" opacity="0.72"/>
+  <path d="M 1143 200 C 1143.89 200, 1146.57 200, 1148.36 200 C 1150.15 200, 1151.94 200, 1153.72 200 C 1155.51 200, 1157.3 200, 1159.09 200 C 1160.87 200, 1162.66 200, 1164.45 200 C 1166.23 200, 1168.02 200, 1169.81 200 C 1171.6 200, 1173.38 200, 1175.17 200 C 1176.96 200, 1178.74 203.53, 1180.53 200 C 1182.32 196.47, 1184.11 182.77, 1185.89 178.83 C 1187.68 174.89, 1189.47 176.48, 1191.26 176.35 C 1193.04 176.23, 1194.83 177.39, 1196.62 178.07 C 1198.4 178.75, 1200.19 179.66, 1201.98 180.43 C 1203.77 181.19, 1205.55 181.97, 1207.34 182.68 C 1209.13 183.39, 1210.91 184.07, 1212.7 184.71 C 1214.49 185.34, 1216.28 185.94, 1218.06 186.5 C 1219.85 187.07, 1221.64 187.59, 1223.43 188.09 C 1225.21 188.59, 1227 189.05, 1228.79 189.49 C 1230.57 189.93, 1232.36 190.34, 1234.15 190.73 C 1235.94 191.12, 1237.72 191.48, 1239.51 191.82 C 1241.3 192.16, 1243.09 192.48, 1244.87 192.78 C 1246.66 193.08, 1248.45 193.36, 1250.23 193.63 C 1252.02 193.9, 1253.81 194.14, 1255.6 194.38 C 1257.38 194.61, 1259.17 194.83, 1260.96 195.04 C 1262.74 195.25, 1264.53 195.44, 1266.32 195.62 C 1268.11 195.81, 1269.89 195.98, 1271.68 196.14 C 1273.47 196.3, 1275.26 196.45, 1277.04 196.59 C 1278.83 196.74, 1280.62 197.51, 1282.4 196.99 C 1284.19 196.47, 1285.98 196.05, 1287.77 193.47 C 1289.55 190.89, 1291.34 183.62, 1293.13 181.52 C 1294.91 179.42, 1296.7 180.71, 1298.49 180.86 C 1300.28 181, 1302.06 181.84, 1303.85 182.4 C 1305.64 182.97, 1307.43 183.65, 1309.21 184.24 C 1311 184.83, 1312.79 185.42, 1314.57 185.97 C 1316.36 186.52, 1318.15 187.04, 1319.94 187.53 C 1321.72 188.02, 1323.51 188.48, 1325.3 188.92 C 1327.09 189.35, 1328.87 189.76, 1330.66 190.15 C 1332.45 190.54, 1334.23 190.9, 1336.02 191.25 C 1337.81 191.6, 1339.6 191.92, 1341.38 192.23 C 1343.17 192.53, 1344.96 192.82, 1346.74 193.09 C 1348.53 193.37, 1350.32 193.62, 1352.11 193.86 C 1353.89 194.1, 1355.68 194.33, 1357.47 194.55 C 1359.26 194.76, 1361.04 194.96, 1362.83 195.15 C 1364.62 195.35, 1366.4 195.52, 1368.19 195.69 C 1369.98 195.86, 1371.77 196.02, 1373.55 196.17 C 1375.34 196.33, 1377.13 196.47, 1378.91 196.6 C 1380.7 196.74, 1382.49 196.86, 1384.28 196.98 C 1386.06 197.1, 1387.85 197.21, 1389.64 197.32 C 1391.43 197.42, 1394.11 197.57, 1395 197.62 L 1395 200 L 1143 200 Z" fill="#D5E7F5" opacity="0.55"/>
+  <path d="M 1143 200 C 1143.89 200, 1146.57 200, 1148.36 200 C 1150.15 200, 1151.94 200, 1153.72 200 C 1155.51 200, 1157.3 200, 1159.09 200 C 1160.87 200, 1162.66 200, 1164.45 200 C 1166.23 200, 1168.02 200, 1169.81 200 C 1171.6 200, 1173.38 200, 1175.17 200 C 1176.96 200, 1178.74 203.53, 1180.53 200 C 1182.32 196.47, 1184.11 182.77, 1185.89 178.83 C 1187.68 174.89, 1189.47 176.48, 1191.26 176.35 C 1193.04 176.23, 1194.83 177.39, 1196.62 178.07 C 1198.4 178.75, 1200.19 179.66, 1201.98 180.43 C 1203.77 181.19, 1205.55 181.97, 1207.34 182.68 C 1209.13 183.39, 1210.91 184.07, 1212.7 184.71 C 1214.49 185.34, 1216.28 185.94, 1218.06 186.5 C 1219.85 187.07, 1221.64 187.59, 1223.43 188.09 C 1225.21 188.59, 1227 189.05, 1228.79 189.49 C 1230.57 189.93, 1232.36 190.34, 1234.15 190.73 C 1235.94 191.12, 1237.72 191.48, 1239.51 191.82 C 1241.3 192.16, 1243.09 192.48, 1244.87 192.78 C 1246.66 193.08, 1248.45 193.36, 1250.23 193.63 C 1252.02 193.9, 1253.81 194.14, 1255.6 194.38 C 1257.38 194.61, 1259.17 194.83, 1260.96 195.04 C 1262.74 195.25, 1264.53 195.44, 1266.32 195.62 C 1268.11 195.81, 1269.89 195.98, 1271.68 196.14 C 1273.47 196.3, 1275.26 196.45, 1277.04 196.59 C 1278.83 196.74, 1280.62 197.51, 1282.4 196.99 C 1284.19 196.47, 1285.98 196.05, 1287.77 193.47 C 1289.55 190.89, 1291.34 183.62, 1293.13 181.52 C 1294.91 179.42, 1296.7 180.71, 1298.49 180.86 C 1300.28 181, 1302.06 181.84, 1303.85 182.4 C 1305.64 182.97, 1307.43 183.65, 1309.21 184.24 C 1311 184.83, 1312.79 185.42, 1314.57 185.97 C 1316.36 186.52, 1318.15 187.04, 1319.94 187.53 C 1321.72 188.02, 1323.51 188.48, 1325.3 188.92 C 1327.09 189.35, 1328.87 189.76, 1330.66 190.15 C 1332.45 190.54, 1334.23 190.9, 1336.02 191.25 C 1337.81 191.6, 1339.6 191.92, 1341.38 192.23 C 1343.17 192.53, 1344.96 192.82, 1346.74 193.09 C 1348.53 193.37, 1350.32 193.62, 1352.11 193.86 C 1353.89 194.1, 1355.68 194.33, 1357.47 194.55 C 1359.26 194.76, 1361.04 194.96, 1362.83 195.15 C 1364.62 195.35, 1366.4 195.52, 1368.19 195.69 C 1369.98 195.86, 1371.77 196.02, 1373.55 196.17 C 1375.34 196.33, 1377.13 196.47, 1378.91 196.6 C 1380.7 196.74, 1382.49 196.86, 1384.28 196.98 C 1386.06 197.1, 1387.85 197.21, 1389.64 197.32 C 1391.43 197.42, 1394.11 197.57, 1395 197.62" fill="none" stroke="#235E8A" stroke-width="2.0"/>
+  <path d="M 1143 231.83 C 1143.89 231.82, 1146.57 231.81, 1148.36 231.8 C 1150.15 231.79, 1151.94 231.78, 1153.72 231.77 C 1155.51 231.76, 1157.3 231.75, 1159.09 231.74 C 1160.87 231.73, 1162.66 231.72, 1164.45 231.71 C 1166.23 231.69, 1168.02 231.68, 1169.81 231.66 C 1171.6 231.65, 1173.38 231.63, 1175.17 231.62 C 1176.96 231.6, 1178.74 231.58, 1180.53 231.56 C 1182.32 231.54, 1184.11 231.52, 1185.89 231.5 C 1187.68 231.48, 1189.47 231.45, 1191.26 231.43 C 1193.04 231.4, 1194.83 231.37, 1196.62 231.35 C 1198.4 231.32, 1200.19 231.29, 1201.98 231.25 C 1203.77 231.22, 1205.55 231.18, 1207.34 231.15 C 1209.13 231.11, 1210.91 231.07, 1212.7 231.03 C 1214.49 230.98, 1216.28 230.94, 1218.06 230.89 C 1219.85 230.84, 1221.64 230.78, 1223.43 230.73 C 1225.21 230.67, 1227 230.61, 1228.79 230.55 C 1230.57 230.48, 1232.36 230.41, 1234.15 230.34 C 1235.94 230.27, 1237.72 230.19, 1239.51 230.1 C 1241.3 230.02, 1243.09 229.93, 1244.87 229.84 C 1246.66 229.74, 1248.45 229.64, 1250.23 229.53 C 1252.02 229.42, 1253.81 229.3, 1255.6 229.18 C 1257.38 229.05, 1259.17 228.92, 1260.96 228.77 C 1262.74 228.63, 1264.53 228.48, 1266.32 228.32 C 1268.11 228.15, 1269.89 227.98, 1271.68 227.79 C 1273.47 227.6, 1275.26 227.41, 1277.04 227.19 C 1278.83 226.98, 1280.62 226.75, 1282.4 226.51 C 1284.19 226.26, 1285.98 226.01, 1287.77 225.73 C 1289.55 225.45, 1291.34 225.15, 1293.13 224.84 C 1294.91 224.52, 1296.7 224.18, 1298.49 223.82 C 1300.28 223.45, 1302.06 223.07, 1303.85 222.65 C 1305.64 222.24, 1307.43 221.8, 1309.21 221.32 C 1311 220.85, 1312.79 220.35, 1314.57 219.8 C 1316.36 219.26, 1318.15 218.69, 1319.94 218.07 C 1321.72 217.45, 1323.51 216.8, 1325.3 216.09 C 1327.09 215.38, 1328.87 211.17, 1330.66 213.83 C 1332.45 216.48, 1334.23 228.97, 1336.02 232 C 1337.81 235.03, 1339.6 232, 1341.38 232 C 1343.17 232, 1344.96 232, 1346.74 232 C 1348.53 232, 1350.32 232, 1352.11 232 C 1353.89 232, 1355.68 232, 1357.47 232 C 1359.26 232, 1361.04 232, 1362.83 232 C 1364.62 232, 1366.4 232, 1368.19 232 C 1369.98 232, 1371.77 232, 1373.55 232 C 1375.34 232, 1377.13 232, 1378.91 232 C 1380.7 232, 1382.49 232, 1384.28 232 C 1386.06 232, 1387.85 232, 1389.64 232 C 1391.43 232, 1394.11 232, 1395 232 L 1395 232 L 1143 232 Z" fill="#F5D7D5" opacity="0.65"/>
+  <path d="M 1143 231.83 C 1143.89 231.82, 1146.57 231.81, 1148.36 231.8 C 1150.15 231.79, 1151.94 231.78, 1153.72 231.77 C 1155.51 231.76, 1157.3 231.75, 1159.09 231.74 C 1160.87 231.73, 1162.66 231.72, 1164.45 231.71 C 1166.23 231.69, 1168.02 231.68, 1169.81 231.66 C 1171.6 231.65, 1173.38 231.63, 1175.17 231.62 C 1176.96 231.6, 1178.74 231.58, 1180.53 231.56 C 1182.32 231.54, 1184.11 231.52, 1185.89 231.5 C 1187.68 231.48, 1189.47 231.45, 1191.26 231.43 C 1193.04 231.4, 1194.83 231.37, 1196.62 231.35 C 1198.4 231.32, 1200.19 231.29, 1201.98 231.25 C 1203.77 231.22, 1205.55 231.18, 1207.34 231.15 C 1209.13 231.11, 1210.91 231.07, 1212.7 231.03 C 1214.49 230.98, 1216.28 230.94, 1218.06 230.89 C 1219.85 230.84, 1221.64 230.78, 1223.43 230.73 C 1225.21 230.67, 1227 230.61, 1228.79 230.55 C 1230.57 230.48, 1232.36 230.41, 1234.15 230.34 C 1235.94 230.27, 1237.72 230.19, 1239.51 230.1 C 1241.3 230.02, 1243.09 229.93, 1244.87 229.84 C 1246.66 229.74, 1248.45 229.64, 1250.23 229.53 C 1252.02 229.42, 1253.81 229.3, 1255.6 229.18 C 1257.38 229.05, 1259.17 228.92, 1260.96 228.77 C 1262.74 228.63, 1264.53 228.48, 1266.32 228.32 C 1268.11 228.15, 1269.89 227.98, 1271.68 227.79 C 1273.47 227.6, 1275.26 227.41, 1277.04 227.19 C 1278.83 226.98, 1280.62 226.75, 1282.4 226.51 C 1284.19 226.26, 1285.98 226.01, 1287.77 225.73 C 1289.55 225.45, 1291.34 225.15, 1293.13 224.84 C 1294.91 224.52, 1296.7 224.18, 1298.49 223.82 C 1300.28 223.45, 1302.06 223.07, 1303.85 222.65 C 1305.64 222.24, 1307.43 221.8, 1309.21 221.32 C 1311 220.85, 1312.79 220.35, 1314.57 219.8 C 1316.36 219.26, 1318.15 218.69, 1319.94 218.07 C 1321.72 217.45, 1323.51 216.8, 1325.3 216.09 C 1327.09 215.38, 1328.87 211.17, 1330.66 213.83 C 1332.45 216.48, 1334.23 228.97, 1336.02 232 C 1337.81 235.03, 1339.6 232, 1341.38 232 C 1343.17 232, 1344.96 232, 1346.74 232 C 1348.53 232, 1350.32 232, 1352.11 232 C 1353.89 232, 1355.68 232, 1357.47 232 C 1359.26 232, 1361.04 232, 1362.83 232 C 1364.62 232, 1366.4 232, 1368.19 232 C 1369.98 232, 1371.77 232, 1373.55 232 C 1375.34 232, 1377.13 232, 1378.91 232 C 1380.7 232, 1382.49 232, 1384.28 232 C 1386.06 232, 1387.85 232, 1389.64 232 C 1391.43 232, 1394.11 232, 1395 232" fill="none" stroke="#BA322D" stroke-width="1.6" stroke-dasharray="3.5 2"/>
+  <text x="1143" y="165" class="axis-xxs" fill="#184568">fwd y[n] (att/rel)</text>
+  <text x="1395" y="165" text-anchor="end" class="axis-xxs" fill="#8C4812">|x[n]|</text>
+  <text x="1143" y="226" class="axis-xxs" fill="#92221E">&#x2190; bwd adjoint &#x03BB;[n]</text>
+  <text x="1269.0" y="259" text-anchor="middle" class="micro-lbl" fill="#52606D">Zero-copy Metal / C++17 kernel &#x00B7; O(1) state memory</text>
+  <rect x="810" y="280" width="294" height="142" rx="8" fill="#FFFFFF" stroke="#A9CAE3" stroke-width="1.2"/>
+  <text x="821" y="298" class="sub-hdr" fill="#184568">FFT Cytomic SVF <tspan class="mono-xs" fill="#184568">freqz</tspan></text>
+  <text x="1093" y="298" text-anchor="end" class="mono-xs" fill="#52606D">freqz.py</text>
+  <rect x="821" y="306" width="272" height="88" rx="5" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <line x1="889" y1="311" x2="889" y2="380" stroke="#D6DDE5" stroke-width="0.7" stroke-dasharray="2 2"/>
+  <line x1="957" y1="311" x2="957" y2="380" stroke="#D6DDE5" stroke-width="0.7" stroke-dasharray="2 2"/>
+  <line x1="1025" y1="311" x2="1025" y2="380" stroke="#D6DDE5" stroke-width="0.7" stroke-dasharray="2 2"/>
+  <line x1="829" y1="351.76" x2="1085" y2="351.76" stroke="#B8C4D1" stroke-width="0.9"/>
+  <path d="M 831 370.76 C 831.98 369.96, 834.91 367.36, 836.86 365.96 C 838.81 364.57, 840.77 363.42, 842.72 362.37 C 844.67 361.32, 846.63 360.46, 848.58 359.67 C 850.53 358.88, 852.49 358.22, 854.44 357.61 C 856.4 356.99, 858.35 356.48, 860.3 355.98 C 862.26 355.47, 864.21 355.04, 866.16 354.58 C 868.12 354.11, 870.07 353.69, 872.02 353.2 C 873.98 352.71, 875.93 352.22, 877.88 351.64 C 879.84 351.06, 881.79 350.44, 883.74 349.74 C 885.7 349.03, 887.65 348.24, 889.6 347.4 C 891.56 346.57, 893.51 345.64, 895.47 344.74 C 897.42 343.85, 899.37 342.87, 901.33 342.04 C 903.28 341.2, 905.23 340.36, 907.19 339.74 C 909.14 339.12, 911.09 338.59, 913.05 338.32 C 915 338.04, 916.95 337.96, 918.91 338.09 C 920.86 338.21, 922.81 338.59, 924.77 339.08 C 926.72 339.57, 928.67 340.3, 930.63 341.04 C 932.58 341.78, 934.53 342.67, 936.49 343.52 C 938.44 344.36, 940.4 345.26, 942.35 346.1 C 944.3 346.94, 946.26 347.75, 948.21 348.55 C 950.16 349.34, 952.12 350.09, 954.07 350.87 C 956.02 351.66, 957.98 352.43, 959.93 353.27 C 961.88 354.12, 963.84 355.01, 965.79 355.93 C 967.74 356.84, 969.7 357.86, 971.65 358.76 C 973.6 359.66, 975.56 360.62, 977.51 361.31 C 979.47 362, 981.42 362.63, 983.37 362.9 C 985.33 363.18, 987.28 363.21, 989.23 362.96 C 991.19 362.71, 993.14 362.12, 995.09 361.4 C 997.05 360.68, 999 359.65, 1000.95 358.66 C 1002.91 357.67, 1004.86 356.5, 1006.81 355.46 C 1008.77 354.42, 1010.72 353.36, 1012.67 352.43 C 1014.63 351.5, 1016.58 350.64, 1018.53 349.87 C 1020.49 349.1, 1022.44 348.43, 1024.4 347.8 C 1026.35 347.17, 1028.3 346.62, 1030.26 346.09 C 1032.21 345.56, 1034.16 345.08, 1036.12 344.62 C 1038.07 344.17, 1040.02 343.74, 1041.98 343.34 C 1043.93 342.95, 1045.88 342.58, 1047.84 342.25 C 1049.79 341.91, 1051.74 341.61, 1053.7 341.34 C 1055.65 341.07, 1057.6 340.84, 1059.56 340.63 C 1061.51 340.42, 1063.47 340.25, 1065.42 340.09 C 1067.37 339.94, 1069.33 339.81, 1071.28 339.69 C 1073.23 339.58, 1075.19 339.49, 1077.14 339.41 C 1079.09 339.33, 1082.02 339.24, 1083 339.21 L 1083 351.76 L 831 351.76 Z" fill="#D5E7F5" opacity="0.58"/>
+  <path d="M 831 370.76 C 831.98 369.96, 834.91 367.36, 836.86 365.96 C 838.81 364.57, 840.77 363.42, 842.72 362.37 C 844.67 361.32, 846.63 360.46, 848.58 359.67 C 850.53 358.88, 852.49 358.22, 854.44 357.61 C 856.4 356.99, 858.35 356.48, 860.3 355.98 C 862.26 355.47, 864.21 355.04, 866.16 354.58 C 868.12 354.11, 870.07 353.69, 872.02 353.2 C 873.98 352.71, 875.93 352.22, 877.88 351.64 C 879.84 351.06, 881.79 350.44, 883.74 349.74 C 885.7 349.03, 887.65 348.24, 889.6 347.4 C 891.56 346.57, 893.51 345.64, 895.47 344.74 C 897.42 343.85, 899.37 342.87, 901.33 342.04 C 903.28 341.2, 905.23 340.36, 907.19 339.74 C 909.14 339.12, 911.09 338.59, 913.05 338.32 C 915 338.04, 916.95 337.96, 918.91 338.09 C 920.86 338.21, 922.81 338.59, 924.77 339.08 C 926.72 339.57, 928.67 340.3, 930.63 341.04 C 932.58 341.78, 934.53 342.67, 936.49 343.52 C 938.44 344.36, 940.4 345.26, 942.35 346.1 C 944.3 346.94, 946.26 347.75, 948.21 348.55 C 950.16 349.34, 952.12 350.09, 954.07 350.87 C 956.02 351.66, 957.98 352.43, 959.93 353.27 C 961.88 354.12, 963.84 355.01, 965.79 355.93 C 967.74 356.84, 969.7 357.86, 971.65 358.76 C 973.6 359.66, 975.56 360.62, 977.51 361.31 C 979.47 362, 981.42 362.63, 983.37 362.9 C 985.33 363.18, 987.28 363.21, 989.23 362.96 C 991.19 362.71, 993.14 362.12, 995.09 361.4 C 997.05 360.68, 999 359.65, 1000.95 358.66 C 1002.91 357.67, 1004.86 356.5, 1006.81 355.46 C 1008.77 354.42, 1010.72 353.36, 1012.67 352.43 C 1014.63 351.5, 1016.58 350.64, 1018.53 349.87 C 1020.49 349.1, 1022.44 348.43, 1024.4 347.8 C 1026.35 347.17, 1028.3 346.62, 1030.26 346.09 C 1032.21 345.56, 1034.16 345.08, 1036.12 344.62 C 1038.07 344.17, 1040.02 343.74, 1041.98 343.34 C 1043.93 342.95, 1045.88 342.58, 1047.84 342.25 C 1049.79 341.91, 1051.74 341.61, 1053.7 341.34 C 1055.65 341.07, 1057.6 340.84, 1059.56 340.63 C 1061.51 340.42, 1063.47 340.25, 1065.42 340.09 C 1067.37 339.94, 1069.33 339.81, 1071.28 339.69 C 1073.23 339.58, 1075.19 339.49, 1077.14 339.41 C 1079.09 339.33, 1082.02 339.24, 1083 339.21" fill="none" stroke="#235E8A" stroke-width="2.1"/>
+  <path d="M 831 359.55 C 831.98 359.62, 834.91 359.83, 836.86 359.94 C 838.81 360.06, 840.77 360.16, 842.72 360.23 C 844.67 360.31, 846.63 360.37, 848.58 360.4 C 850.53 360.44, 852.49 360.45, 854.44 360.44 C 856.4 360.43, 858.35 360.4, 860.3 360.34 C 862.26 360.29, 864.21 360.21, 866.16 360.1 C 868.12 360, 870.07 359.87, 872.02 359.71 C 873.98 359.55, 875.93 359.37, 877.88 359.16 C 879.84 358.95, 881.79 358.72, 883.74 358.45 C 885.7 358.19, 887.65 357.91, 889.6 357.59 C 891.56 357.28, 893.51 356.94, 895.47 356.58 C 897.42 356.22, 899.37 355.83, 901.33 355.42 C 903.28 355.01, 905.23 354.57, 907.19 354.12 C 909.14 353.67, 911.09 353.19, 913.05 352.7 C 915 352.21, 916.95 351.69, 918.91 351.17 C 920.86 350.64, 922.81 350.09, 924.77 349.54 C 926.72 348.98, 928.67 348.41, 930.63 347.84 C 932.58 347.26, 934.53 346.67, 936.49 346.09 C 938.44 345.5, 940.4 344.9, 942.35 344.31 C 944.3 343.72, 946.26 343.12, 948.21 342.53 C 950.16 341.94, 952.12 341.29, 954.07 340.78 C 956.02 340.28, 957.98 339.83, 959.93 339.5 C 961.88 339.18, 963.84 339.01, 965.79 338.83 C 967.74 338.64, 969.7 338.5, 971.65 338.39 C 973.6 338.29, 975.56 338.22, 977.51 338.19 C 979.47 338.16, 981.42 338.16, 983.37 338.2 C 985.33 338.24, 987.28 338.32, 989.23 338.42 C 991.19 338.52, 993.14 338.66, 995.09 338.83 C 997.05 338.99, 999 339.19, 1000.95 339.4 C 1002.91 339.62, 1004.86 339.87, 1006.81 340.13 C 1008.77 340.4, 1010.72 340.69, 1012.67 340.99 C 1014.63 341.29, 1016.58 341.62, 1018.53 341.96 C 1020.49 342.3, 1022.44 342.65, 1024.4 343.01 C 1026.35 343.38, 1028.3 343.75, 1030.26 344.13 C 1032.21 344.52, 1034.16 344.91, 1036.12 345.3 C 1038.07 345.69, 1040.02 346.09, 1041.98 346.49 C 1043.93 346.89, 1045.88 347.29, 1047.84 347.69 C 1049.79 348.08, 1051.74 348.48, 1053.7 348.87 C 1055.65 349.26, 1057.6 349.65, 1059.56 350.02 C 1061.51 350.4, 1063.47 350.77, 1065.42 351.13 C 1067.37 351.48, 1069.33 351.84, 1071.28 352.17 C 1073.23 352.51, 1075.19 352.83, 1077.14 353.14 C 1079.09 353.46, 1082.02 353.89, 1083 354.04" fill="none" stroke="#564998" stroke-width="1.35" stroke-dasharray="3.5 2"/>
+  <text x="831" y="319" class="axis-xxs" fill="#184568">|H(e<tspan dy="-2" font-size="5.5">j&#x03C9;</tspan><tspan dy="2">)| dB</tspan></text>
+  <text x="1083" y="319" text-anchor="end" class="axis-xxs" fill="#3E3375">&#x2220;H(&#x03C9;) dashed</text>
+  <text x="831" y="390" class="axis-xxs">20 Hz</text>
+  <text x="957.0" y="390" text-anchor="middle" class="axis-xxs">1 kHz</text>
+  <text x="1083" y="390" text-anchor="end" class="axis-xxs">20 kHz</text>
+  <text x="957.0" y="413" text-anchor="middle" class="micro-lbl" fill="#52606D">Half-angle trapezoidal SVF &#x00B7; exact bilinear match</text>
+  <rect x="1122" y="280" width="294" height="142" rx="8" fill="#FFFFFF" stroke="#A9CAE3" stroke-width="1.2"/>
+  <text x="1133" y="298" class="sub-hdr" fill="#184568">ADAA1 + 2&#x00D7;/4&#x00D7; Kaiser OS</text>
+  <text x="1405" y="298" text-anchor="end" class="mono-xs" fill="#52606D">shapers.py</text>
+  <rect x="1133" y="306" width="272" height="88" rx="5" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <line x1="1143" y1="351.76" x2="1285.32" y2="351.76" stroke="#D6DDE5" stroke-width="0.9"/>
+  <line x1="1214.6" y1="314" x2="1214.6" y2="386" stroke="#D6DDE5" stroke-width="0.9"/>
+  <line x1="1165.64" y1="383.44" x2="1263.56" y2="320.08" stroke="#B8C4D1" stroke-width="0.95" stroke-dasharray="2.5 2"/>
+  <path d="M 1152.04 382.5 C 1152.64 382.46, 1154.42 382.35, 1155.61 382.25 C 1156.81 382.16, 1158 382.06, 1159.19 381.94 C 1160.38 381.82, 1161.57 381.69, 1162.76 381.55 C 1163.96 381.4, 1165.15 381.24, 1166.34 381.05 C 1167.53 380.87, 1168.72 380.67, 1169.91 380.44 C 1171.11 380.2, 1172.3 379.95, 1173.49 379.67 C 1174.68 379.38, 1175.87 379.07, 1177.06 378.72 C 1178.26 378.37, 1179.45 377.99, 1180.64 377.56 C 1181.83 377.13, 1183.02 376.67, 1184.21 376.15 C 1185.41 375.63, 1186.6 375.07, 1187.79 374.45 C 1188.98 373.83, 1190.17 373.17, 1191.36 372.44 C 1192.56 371.71, 1193.75 370.93, 1194.94 370.08 C 1196.13 369.24, 1197.32 368.34, 1198.51 367.38 C 1199.7 366.42, 1200.9 365.4, 1202.09 364.33 C 1203.28 363.27, 1204.47 362.14, 1205.66 360.99 C 1206.85 359.83, 1208.05 358.62, 1209.24 357.4 C 1210.43 356.18, 1211.62 354.92, 1212.81 353.66 C 1214 352.4, 1215.2 351.12, 1216.39 349.86 C 1217.58 348.6, 1218.77 347.34, 1219.96 346.12 C 1221.15 344.9, 1222.35 343.69, 1223.54 342.53 C 1224.73 341.38, 1225.92 340.25, 1227.11 339.19 C 1228.3 338.12, 1229.5 337.1, 1230.69 336.14 C 1231.88 335.18, 1233.07 334.28, 1234.26 333.44 C 1235.45 332.59, 1236.64 331.81, 1237.84 331.08 C 1239.03 330.35, 1240.22 329.69, 1241.41 329.07 C 1242.6 328.45, 1243.79 327.89, 1244.99 327.37 C 1246.18 326.85, 1247.37 326.39, 1248.56 325.96 C 1249.75 325.53, 1250.94 325.15, 1252.14 324.8 C 1253.33 324.45, 1254.52 324.14, 1255.71 323.85 C 1256.9 323.57, 1258.09 323.32, 1259.29 323.08 C 1260.48 322.85, 1261.67 322.65, 1262.86 322.47 C 1264.05 322.28, 1265.24 322.12, 1266.44 321.97 C 1267.63 321.83, 1268.82 321.7, 1270.01 321.58 C 1271.2 321.46, 1272.39 321.36, 1273.59 321.27 C 1274.78 321.17, 1276.56 321.06, 1277.16 321.02" fill="none" stroke="#235E8A" stroke-width="2.1"/>
+  <text x="1143" y="319" class="axis-xxs" fill="#184568">f(x) / F<tspan dy="1.5" font-size="5.5">1</tspan><tspan dy="-1.5">(x)</tspan></text>
+  <line x1="1293.48" y1="312" x2="1293.48" y2="388" stroke="#D6DDE5" stroke-width="0.9" stroke-dasharray="2.5 2"/>
+  <text x="1301.48" y="319" class="axis-xxs" fill="#165041">alias &#x2212;40 dB</text>
+  <line x1="1301.48" y1="379" x2="1397" y2="379" stroke="#B8C4D1" stroke-width="0.9"/>
+  <rect x="1311.88" y="331" width="7" height="48" rx="1.5" fill="#235E8A"/>
+  <text x="1315.38" y="388.5" text-anchor="middle" class="axis-xxs" fill="#768390">f₁</text>
+  <rect x="1330.37" y="351" width="7" height="28" rx="1.5" fill="#235E8A"/>
+  <text x="1333.87" y="388.5" text-anchor="middle" class="axis-xxs" fill="#768390">f₃</text>
+  <rect x="1348.87" y="364" width="7" height="15" rx="1.5" fill="#235E8A"/>
+  <text x="1352.37" y="388.5" text-anchor="middle" class="axis-xxs" fill="#768390">f₅</text>
+  <rect x="1367.37" y="357" width="7" height="22" rx="1.5" fill="none" stroke="#BA322D" stroke-width="1" stroke-dasharray="2 1.5"/>
+  <rect x="1367.37" y="375" width="7" height="4" rx="1" fill="#226F5B"/>
+  <text x="1370.87" y="388.5" text-anchor="middle" class="axis-xxs" fill="#92221E">al</text>
+  <rect x="1384.01" y="363" width="7" height="16" rx="1.5" fill="none" stroke="#BA322D" stroke-width="1" stroke-dasharray="2 1.5"/>
+  <rect x="1384.01" y="375" width="7" height="4" rx="1" fill="#226F5B"/>
+  <text x="1387.51" y="388.5" text-anchor="middle" class="axis-xxs" fill="#92221E">al</text>
+  <text x="1269.0" y="413" text-anchor="middle" class="micro-lbl" fill="#52606D">Antiderivative anti-aliasing + linear-phase Kaiser polyphase</text>
+  <rect x="810" y="434" width="606" height="30" rx="7" fill="#FFFFFF" stroke="#235E8A" stroke-width="1.2"/>
+  <text x="824" y="452.8" class="mono-sm" fill="#184568">CompiledDspModule(x) &#x2192; &#x0177;<tspan dy="2" font-size="7.5">torch</tspan><tspan dy="-2">(t)</tspan></text>
+  <rect x="1174" y="438.5" width="234" height="21" rx="10.5" fill="#FBF0EF" stroke="#BA322D" stroke-width="1.05"/>
+  <text x="1291" y="452.2" text-anchor="middle" class="grad-pill">&#x2207;<tspan dy="1.8" font-size="7.5">&#x03B8;</tspan><tspan dy="-1.8"> L &#x00B7; Batched Autograd (B &#x2265; 1)</tspan></text>
+  <!-- ==================== STAGE 3b: REAPER JSFX REAL-TIME BACKEND ==================== -->
+  <rect x="796" y="502" width="634" height="394" rx="12" fill="#EDF6F3" fill-opacity="0.60" stroke="#226F5B" stroke-width="1.65" filter="url(#hero-shadow)"/>
+  <rect x="796" y="502" width="634" height="38" rx="12" fill="#17202A"/>
+  <rect x="796" y="526" width="634" height="14" fill="#17202A"/>
+  <circle cx="818" cy="521" r="11" fill="#226F5B"/>
+  <text x="818" y="524.8" text-anchor="middle" class="step-num">3b</text>
+  <text x="836" y="525.5" class="hero-hdr" fill="#FFFFFF">REAPER JSFX REAL-TIME BACKEND</text>
+  <rect x="1152" y="510.5" width="134" height="21" rx="10.5" fill="#2E3B47" stroke="#9ACBB9" stroke-width="1"/>
+  <circle cx="1163" cy="521" r="3.2" fill="#226F5B"/>
+  <text x="1171.5" y="524.57" class="chip-txt" fill="#FFFFFF">jsfx_compiler.py</text>
+  <rect x="1300" y="510.5" width="118" height="21" rx="10.5" fill="#226F5B"/>
+  <text x="1359" y="524.2" text-anchor="middle" class="pill-w">30 .jsfx Plugins</text>
+  <rect x="810" y="550" width="294" height="142" rx="8" fill="#FFFFFF" stroke="#9ACBB9" stroke-width="1.2"/>
+  <text x="821" y="568" class="sub-hdr" fill="#165041">Auto-Emitted <tspan class="mono-xs" fill="#165041">sliderN:</tspan> Headers</text>
+  <text x="1093" y="568" text-anchor="end" class="axis-xs" fill="#52606D">EEL2 source</text>
+  <rect x="821" y="576" width="272" height="88" rx="5" fill="#17202A" stroke="#2E3B47" stroke-width="0.9"/>
+  <text x="830" y="592" class="mono-xs"><tspan fill="#9ACBB9">desc:</tspan><tspan fill="#FFFFFF">Shelf EQ + ADAA1 Saturator</tspan></text>
+  <text x="830" y="607.5" class="mono-xs"><tspan fill="#E5BE8F">import </tspan><tspan fill="#D5E7F5">alchemist/lib_core.jsfx-inc</tspan></text>
+  <text x="830" y="623" class="mono-xs"><tspan fill="#9ACBB9">slider1:</tspan><tspan fill="#F8FAFC">0.0&lt;-6,6,0.1&gt;Low Shelf (dB)</tspan></text>
+  <text x="830" y="638.5" class="mono-xs"><tspan fill="#9ACBB9">slider2:</tspan><tspan fill="#F8FAFC">1.0&lt;0.5,4,0.05&gt;Drive</tspan></text>
+  <text x="830" y="654" class="mono-xs"><tspan fill="#9ACBB9">slider3:</tspan><tspan fill="#F8FAFC">35&lt;0,100,1&gt;Wet Mix (%)</tspan></text>
+  <text x="957.0" y="683" text-anchor="middle" class="micro-lbl" fill="#52606D">1:1 SliderSpec sync &#x00B7; zero manual header drift</text>
+  <rect x="1122" y="550" width="294" height="142" rx="8" fill="#FFFFFF" stroke="#9ACBB9" stroke-width="1.2"/>
+  <text x="1133" y="568" class="sub-hdr" fill="#165041">@init / @slider Coeff Cache</text>
+  <text x="1405" y="568" text-anchor="end" class="axis-xs" fill="#52606D">2-rate split</text>
+  <rect x="1133" y="576" width="272" height="88" rx="5" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <rect x="1142" y="587" width="108" height="66" rx="5.5" fill="#F2F0FA" stroke="#564998" stroke-width="1.15"/>
+  <text x="1196" y="601" text-anchor="middle" class="mono-xs" fill="#3E3375">@init / @slider</text>
+  <text x="1196" y="616" text-anchor="middle" class="axis-xxs" fill="#52606D">tan(&#x03C0;f/fs), exp(&#x2212;1/&#x03C4;)</text>
+  <text x="1196" y="629" text-anchor="middle" class="mono-xs" fill="#2E3B47">g, k, a1, a2, a3</text>
+  <text x="1196" y="645" text-anchor="middle" class="axis-xxs" fill="#3E3375">control rate only</text>
+  <line x1="1250" y1="620" x2="1279" y2="620" stroke="#226F5B" stroke-width="1.9" marker-end="url(#arr-em-sm)"/>
+  <text x="1264" y="612" text-anchor="middle" class="axis-xxs" fill="#165041">cache</text>
+  <rect x="1283" y="587" width="112" height="66" rx="5.5" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.2"/>
+  <text x="1339" y="601" text-anchor="middle" class="mono-xs" fill="#165041">@sample (48kHz)</text>
+  <text x="1339" y="617" text-anchor="middle" class="mono-xs" fill="#2E3B47">v1, v2, spl0/1</text>
+  <rect x="1295" y="626" width="88" height="18" rx="9" fill="#226F5B"/>
+  <text x="1339" y="638" text-anchor="middle" class="axis-xxs" fill="#FFFFFF">0 trig ops / spl</text>
+  <text x="1269.0" y="683" text-anchor="middle" class="micro-lbl" fill="#52606D">Pre-computed coeffs &#x00B7; real-time lock-free audio thread</text>
+  <rect x="810" y="704" width="294" height="142" rx="8" fill="#FFFFFF" stroke="#9ACBB9" stroke-width="1.2"/>
+  <text x="821" y="722" class="sub-hdr" fill="#165041">Zero-CPU Bypass Gate</text>
+  <text x="1093" y="722" text-anchor="end" class="mono-xs" fill="#52606D">pdc_delay</text>
+  <rect x="821" y="730" width="272" height="88" rx="5" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <line x1="829" y1="774" x2="855" y2="774" stroke="#17202A" stroke-width="1.6"/>
+  <polygon points="875,758 897,774 875,790 853,774" fill="#FFFFFF" stroke="#B5621E" stroke-width="1.3"/>
+  <text x="875" y="777" text-anchor="middle" class="axis-xxs" fill="#8C4812">byp?</text>
+  <path d="M 875 758 L 875 753 L 917 753" fill="none" stroke="#226F5B" stroke-width="1.5" marker-end="url(#arr-em-sm)"/>
+  <text x="894" y="749" text-anchor="middle" class="axis-xxs" fill="#165041">no</text>
+  <rect x="921" y="741" width="112" height="24" rx="4.5" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.1"/>
+  <text x="977" y="756.2" text-anchor="middle" class="mono-xs" fill="#165041">DSP Graph (&#x0394;)</text>
+  <path d="M 1033 753 L 1059 753 L 1059 769" fill="none" stroke="#226F5B" stroke-width="1.5"/>
+  <path d="M 875 790 L 875 796 L 917 796" fill="none" stroke="#52606D" stroke-width="1.4" stroke-dasharray="3 2" marker-end="url(#arr-ink-sm)"/>
+  <text x="894" y="806" text-anchor="middle" class="axis-xxs" fill="#52606D">yes</text>
+  <rect x="921" y="784" width="112" height="24" rx="4.5" fill="#FFFFFF" stroke="#B8C4D1" stroke-width="1.1"/>
+  <text x="977" y="799.2" text-anchor="middle" class="mono-xs" fill="#52606D">ring[&#x0394;] &#x00B7; 0% CPU</text>
+  <path d="M 1033 796 L 1059 796 L 1059 779" fill="none" stroke="#52606D" stroke-width="1.4" stroke-dasharray="3 2"/>
+  <circle cx="1059" cy="774" r="4.5" fill="#17202A"/>
+  <line x1="1063.5" y1="774" x2="1087" y2="774" stroke="#17202A" stroke-width="1.7" marker-end="url(#arr-ink-sm)"/>
+  <text x="957.0" y="837" text-anchor="middle" class="micro-lbl" fill="#52606D">Click-free PDC-matched bypass &#x00B7; early-exit skips DSP</text>
+  <rect x="1122" y="704" width="294" height="142" rx="8" fill="#FFFFFF" stroke="#9ACBB9" stroke-width="1.2"/>
+  <text x="1133" y="722" class="sub-hdr" fill="#165041">Shared <tspan class="mono-xs" fill="#165041">lib_core.jsfx-inc</tspan></text>
+  <text x="1405" y="722" text-anchor="end" class="axis-xs" fill="#52606D">4 DSP libs</text>
+  <rect x="1133" y="730" width="272" height="88" rx="5" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <rect x="1141" y="738" width="124" height="32" rx="5" fill="#EDF6F3" stroke="#9ACBB9" stroke-width="1"/>
+  <text x="1203" y="751.5" text-anchor="middle" class="micro-hdr" fill="#165041">HIIR Elliptic OS</text>
+  <text x="1203" y="763.5" text-anchor="middle" class="axis-xxs" fill="#52606D">2&#x00D7;/4&#x00D7; half-band IIR</text>
+  <rect x="1271" y="738" width="124" height="32" rx="5" fill="#EEF5FA" stroke="#A9CAE3" stroke-width="1"/>
+  <text x="1333" y="751.5" text-anchor="middle" class="micro-hdr" fill="#184568">Niemitalo 90&#x00B0; AP</text>
+  <text x="1333" y="763.5" text-anchor="middle" class="axis-xxs" fill="#52606D">Hilbert phase pair</text>
+  <rect x="1141" y="776" width="124" height="32" rx="5" fill="#F2F0FA" stroke="#BEB5E5" stroke-width="1"/>
+  <text x="1203" y="789.5" text-anchor="middle" class="micro-hdr" fill="#3E3375">WOLA Spectral</text>
+  <text x="1203" y="801.5" text-anchor="middle" class="axis-xxs" fill="#52606D">Hann STFT + overlap</text>
+  <rect x="1271" y="776" width="124" height="32" rx="5" fill="#FDF5EC" stroke="#E5BE8F" stroke-width="1"/>
+  <text x="1333" y="789.5" text-anchor="middle" class="micro-hdr" fill="#8C4812">SVF / ADAA1</text>
+  <text x="1333" y="801.5" text-anchor="middle" class="axis-xxs" fill="#52606D">Cytomic + anti-alias</text>
+  <text x="1269.0" y="837" text-anchor="middle" class="micro-lbl" fill="#52606D">Imported by all 30 plugins &#x00B7; single audited runtime</text>
+  <rect x="810" y="854" width="606" height="30" rx="7" fill="#FFFFFF" stroke="#226F5B" stroke-width="1.2"/>
+  <text x="824" y="872.8" class="mono-sm" fill="#165041">jsfx/alchemist_gen/*.jsfx &#x2192; &#x0177;<tspan dy="2" font-size="7.5">jsfx</tspan><tspan dy="-2">(t)</tspan></text>
+  <rect x="1174" y="858.5" width="234" height="21" rx="10.5" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.05"/>
+  <text x="1291" y="872.2" text-anchor="middle" class="micro-hdr" fill="#165041">30 Real-Time REAPER Plugins &#x00B7; 0 Drift</text>
+  <text x="1113.0" y="492.5" text-anchor="middle" class="axis-xs" fill="#52606D">dual lowering from identical IR &#x00B7; differentiable training (top) &#x2194; real-time DAW audio (bottom)</text>
+  <!-- ==================== STAGE 4: CLOSED-LOOP NUMERICAL PARITY VERIFICATION ==================== -->
+  <rect x="1470" y="82" width="262" height="814" rx="11" fill="#FBF0EF" fill-opacity="0.44" stroke="#E2A9A5" stroke-width="1.3" filter="url(#card-shadow)"/>
+  <circle cx="1491" cy="104" r="10.5" fill="#BA322D"/>
+  <text x="1491" y="107.8" text-anchor="middle" class="step-num">4</text>
+  <text x="1508" y="108" class="stage-hdr" fill="#17202A">PARITY &amp; CI GATES</text>
+  <text x="1720" y="107.5" text-anchor="end" class="mono-xs" fill="#92221E">ysfx_bridge</text>
+  <rect x="1482" y="124" width="238" height="180" rx="8" fill="#FFFFFF" stroke="#A9CAE3" stroke-width="1.2"/>
+  <text x="1493" y="142" class="sub-hdr" fill="#184568">Autograd &amp; Fusion Check</text>
+  <text x="1709" y="142" text-anchor="end" class="math-xs" fill="#92221E">&#x2207;<tspan dy="1.8" font-size="6.8">&#x03B8;</tspan><tspan dy="-1.8"> L</tspan></text>
+  <rect x="1494" y="151" width="214" height="108" rx="5" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <line x1="1510" y1="243" x2="1692" y2="167" stroke="#B8C4D1" stroke-width="1.3" stroke-dasharray="3.5 2"/>
+  <circle cx="1528.2" cy="236.2" r="3.4" fill="#235E8A" stroke="#FFFFFF" stroke-width="0.9"/>
+  <circle cx="1550.04" cy="225.48" r="3.4" fill="#235E8A" stroke="#FFFFFF" stroke-width="0.9"/>
+  <circle cx="1571.88" cy="217.96" r="3.4" fill="#235E8A" stroke="#FFFFFF" stroke-width="0.9"/>
+  <circle cx="1597.36" cy="205.72" r="3.4" fill="#235E8A" stroke="#FFFFFF" stroke-width="0.9"/>
+  <circle cx="1619.2" cy="198.2" r="3.4" fill="#235E8A" stroke="#FFFFFF" stroke-width="0.9"/>
+  <circle cx="1641.04" cy="187.48" r="3.4" fill="#235E8A" stroke="#FFFFFF" stroke-width="0.9"/>
+  <circle cx="1664.7" cy="179.2" r="3.4" fill="#235E8A" stroke="#FFFFFF" stroke-width="0.9"/>
+  <circle cx="1679.26" cy="171.52" r="3.4" fill="#235E8A" stroke="#FFFFFF" stroke-width="0.9"/>
+  <text x="1502" y="164" class="axis-xxs" fill="#184568">analytical &#x2207;<tspan dy="1.2" font-size="5.5">&#x03B8;</tspan><tspan dy="-1.2"> L</tspan></text>
+  <text x="1700" y="254" text-anchor="end" class="axis-xxs" fill="#52606D">finite-diff</text>
+  <rect x="1502" y="171" width="84" height="16" rx="8" fill="#EDF6F3" stroke="#9ACBB9" stroke-width="0.8"/>
+  <text x="1544" y="181.8" text-anchor="middle" class="axis-xxs" fill="#165041">fused &lt; 1e&#x2212;5</text>
+  <text x="1601.0" y="290" text-anchor="middle" class="micro-lbl" fill="#52606D">Exact gradients across CPU &amp; MPS</text>
+  <line x1="1601.0" y1="304" x2="1601.0" y2="332" stroke="#235E8A" stroke-width="2.0" marker-end="url(#arr-blue)"/>
+  <rect x="1611.0" y="310" width="64" height="16" rx="8" fill="#EEF5FA" stroke="#A9CAE3" stroke-width="0.85"/>
+  <text x="1643.0" y="321" text-anchor="middle" class="mono-xs" fill="#184568">&#x0177;<tspan dy="1.8" font-size="6.5">torch</tspan></text>
+  <rect x="1482" y="336" width="238" height="280" rx="9" fill="#FFFFFF" stroke="#BA322D" stroke-width="1.5"/>
+  <text x="1601.0" y="355" text-anchor="middle" class="sub-hdr" fill="#92221E">Null-Test Waveform Parity</text>
+  <text x="1601.0" y="368" text-anchor="middle" class="tiny-lbl" fill="#52606D">PyTorch vs. C++ <tspan class="mono-xs" fill="#2E3B47">jpcima/ysfx</tspan></text>
+  <rect x="1494" y="378" width="214" height="92" rx="5" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <line x1="1500" y1="427.68" x2="1702" y2="427.68" stroke="#D6DDE5" stroke-width="0.8"/>
+  <path d="M 1502 427.68 C 1502.56 427.45, 1504.24 426.95, 1505.36 426.3 C 1506.47 425.65, 1507.59 424.3, 1508.71 423.75 C 1509.83 423.2, 1510.95 422.56, 1512.07 423 C 1513.19 423.45, 1514.31 424.72, 1515.42 426.42 C 1516.54 428.12, 1517.66 431.09, 1518.78 433.19 C 1519.9 435.3, 1521.02 438.05, 1522.14 439.04 C 1523.25 440.03, 1524.37 440.29, 1525.49 439.13 C 1526.61 437.97, 1527.73 434.99, 1528.85 432.07 C 1529.97 429.15, 1531.08 424.59, 1532.2 421.62 C 1533.32 418.66, 1534.44 415.45, 1535.56 414.28 C 1536.68 413.1, 1537.8 413.31, 1538.92 414.56 C 1540.03 415.8, 1541.15 419.06, 1542.27 421.76 C 1543.39 424.46, 1544.51 428.37, 1545.63 430.75 C 1546.75 433.13, 1547.86 435.23, 1548.98 436.03 C 1550.1 436.83, 1551.22 436.32, 1552.34 435.55 C 1553.46 434.77, 1554.58 432.78, 1555.69 431.38 C 1556.81 429.98, 1557.93 428.21, 1559.05 427.16 C 1560.17 426.11, 1561.29 425.44, 1562.41 425.07 C 1563.53 424.71, 1564.64 424.84, 1565.76 424.98 C 1566.88 425.11, 1568 425.44, 1569.12 425.87 C 1570.24 426.3, 1571.36 426.79, 1572.47 427.54 C 1573.59 428.28, 1574.71 429.34, 1575.83 430.34 C 1576.95 431.33, 1578.07 432.84, 1579.19 433.5 C 1580.31 434.16, 1581.42 434.91, 1582.54 434.31 C 1583.66 433.7, 1584.78 432.18, 1585.9 429.89 C 1587.02 427.6, 1588.14 423.65, 1589.25 420.59 C 1590.37 417.53, 1591.49 413.29, 1592.61 411.52 C 1593.73 409.74, 1594.85 408.59, 1595.97 409.95 C 1597.08 411.3, 1598.2 415.18, 1599.32 419.67 C 1600.44 424.16, 1601.56 431.59, 1602.68 436.9 C 1603.8 442.21, 1604.92 448.71, 1606.03 451.53 C 1607.15 454.36, 1608.27 455.5, 1609.39 453.83 C 1610.51 452.15, 1611.63 446.83, 1612.75 441.47 C 1613.86 436.11, 1614.98 427.53, 1616.1 421.68 C 1617.22 415.82, 1618.34 409.31, 1619.46 406.35 C 1620.58 403.39, 1621.69 402.64, 1622.81 403.92 C 1623.93 405.21, 1625.05 409.91, 1626.17 414.08 C 1627.29 418.24, 1628.41 424.71, 1629.53 428.9 C 1630.64 433.08, 1631.76 437.23, 1632.88 439.17 C 1634 441.12, 1635.12 441.22, 1636.24 440.54 C 1637.36 439.87, 1638.47 437.15, 1639.59 435.13 C 1640.71 433.1, 1641.83 430.15, 1642.95 428.38 C 1644.07 426.6, 1645.19 425.18, 1646.31 424.47 C 1647.42 423.75, 1648.54 423.91, 1649.66 424.08 C 1650.78 424.26, 1651.9 425.01, 1653.02 425.53 C 1654.14 426.04, 1655.25 426.66, 1656.37 427.17 C 1657.49 427.69, 1658.61 428.16, 1659.73 428.63 C 1660.85 429.09, 1661.97 429.64, 1663.08 429.96 C 1664.2 430.28, 1665.32 430.67, 1666.44 430.56 C 1667.56 430.45, 1668.68 430.06, 1669.8 429.3 C 1670.92 428.55, 1672.03 427.16, 1673.15 426.03 C 1674.27 424.89, 1675.39 423.26, 1676.51 422.49 C 1677.63 421.71, 1678.75 421.12, 1679.86 421.38 C 1680.98 421.63, 1682.1 422.77, 1683.22 424.02 C 1684.34 425.26, 1685.46 427.44, 1686.58 428.84 C 1687.69 430.25, 1688.81 431.84, 1689.93 432.44 C 1691.05 433.04, 1692.17 432.9, 1693.29 432.44 C 1694.41 431.98, 1695.53 430.47, 1696.64 429.68 C 1697.76 428.89, 1699.44 428.01, 1700 427.68" fill="none" stroke="#235E8A" stroke-width="2.2"/>
+  <path d="M 1502 427.68 C 1502.56 427.48, 1504.24 427.08, 1505.36 426.49 C 1506.47 425.89, 1507.59 424.61, 1508.71 424.11 C 1509.83 423.61, 1510.95 423.02, 1512.07 423.5 C 1513.19 423.98, 1514.31 425.28, 1515.42 426.99 C 1516.54 428.71, 1517.66 431.69, 1518.78 433.79 C 1519.9 435.89, 1521.02 438.64, 1522.14 439.6 C 1523.25 440.57, 1524.37 440.79, 1525.49 439.59 C 1526.61 438.39, 1527.73 435.36, 1528.85 432.39 C 1529.97 429.42, 1531.08 424.79, 1532.2 421.77 C 1533.32 418.74, 1534.44 415.47, 1535.56 414.23 C 1536.68 412.99, 1537.8 413.13, 1538.92 414.32 C 1540.03 415.51, 1541.15 418.71, 1542.27 421.36 C 1543.39 424.01, 1544.51 427.89, 1545.63 430.23 C 1546.75 432.58, 1547.86 434.65, 1548.98 435.44 C 1550.1 436.23, 1551.22 435.72, 1552.34 434.95 C 1553.46 434.18, 1554.58 432.21, 1555.69 430.84 C 1556.81 429.46, 1557.93 427.73, 1559.05 426.73 C 1560.17 425.72, 1561.29 425.1, 1562.41 424.79 C 1563.53 424.49, 1564.64 424.68, 1565.76 424.88 C 1566.88 425.07, 1568 425.48, 1569.12 425.97 C 1570.24 426.46, 1571.36 427.02, 1572.47 427.82 C 1573.59 428.62, 1574.71 429.73, 1575.83 430.77 C 1576.95 431.8, 1578.07 433.35, 1579.19 434.04 C 1580.31 434.73, 1581.42 435.49, 1582.54 434.9 C 1583.66 434.31, 1584.78 432.78, 1585.9 430.48 C 1587.02 428.18, 1588.14 424.2, 1589.25 421.11 C 1590.37 418.02, 1591.49 413.74, 1592.61 411.92 C 1593.73 410.1, 1594.85 408.88, 1595.97 410.18 C 1597.08 411.48, 1598.2 415.3, 1599.32 419.72 C 1600.44 424.15, 1601.56 431.51, 1602.68 436.76 C 1603.8 442, 1604.92 448.45, 1606.03 451.22 C 1607.15 453.98, 1608.27 455.08, 1609.39 453.36 C 1610.51 451.65, 1611.63 446.29, 1612.75 440.91 C 1613.86 435.53, 1614.98 426.94, 1616.1 421.08 C 1617.22 415.22, 1618.34 408.71, 1619.46 405.77 C 1620.58 402.83, 1621.69 402.1, 1622.81 403.43 C 1623.93 404.75, 1625.05 409.5, 1626.17 413.71 C 1627.29 417.92, 1628.41 424.46, 1629.53 428.7 C 1630.64 432.95, 1631.76 437.17, 1632.88 439.17 C 1634 441.17, 1635.12 441.34, 1636.24 440.73 C 1637.36 440.11, 1638.47 437.46, 1639.59 435.48 C 1640.71 433.51, 1641.83 430.61, 1642.95 428.87 C 1644.07 427.13, 1645.19 425.74, 1646.31 425.04 C 1647.42 424.35, 1648.54 424.51, 1649.66 424.68 C 1650.78 424.86, 1651.9 425.59, 1653.02 426.09 C 1654.14 426.58, 1655.25 427.16, 1656.37 427.64 C 1657.49 428.12, 1658.61 428.54, 1659.73 428.95 C 1660.85 429.37, 1661.97 429.85, 1663.08 430.11 C 1664.2 430.37, 1665.32 430.69, 1666.44 430.52 C 1667.56 430.34, 1668.68 429.89, 1669.8 429.07 C 1670.92 428.26, 1672.03 426.82, 1673.15 425.63 C 1674.27 424.45, 1675.39 422.78, 1676.51 421.97 C 1677.63 421.16, 1678.75 420.55, 1679.86 420.79 C 1680.98 421.03, 1682.1 422.17, 1683.22 423.42 C 1684.34 424.67, 1685.46 426.87, 1686.58 428.3 C 1687.69 429.73, 1688.81 431.36, 1689.93 432 C 1691.05 432.65, 1692.17 432.56, 1693.29 432.16 C 1694.41 431.76, 1695.53 430.31, 1696.64 429.58 C 1697.76 428.85, 1699.44 428.07, 1700 427.77" fill="none" stroke="#226F5B" stroke-width="1.55" stroke-dasharray="4 2.5"/>
+  <line x1="1502" y1="389" x2="1516" y2="389" stroke="#235E8A" stroke-width="2.1"/>
+  <text x="1520" y="392" class="axis-xxs" fill="#184568">PyTorch</text>
+  <line x1="1572" y1="389" x2="1586" y2="389" stroke="#226F5B" stroke-width="1.7" stroke-dasharray="3.5 2"/>
+  <text x="1590" y="392" class="axis-xxs" fill="#165041">C++ ysfx</text>
+  <rect x="1494" y="480" width="214" height="72" rx="5" fill="#F8FAFC" stroke="#D6DDE5" stroke-width="0.85"/>
+  <text x="1502" y="492" class="axis-xxs" fill="#92221E">Null residual |&#x0177;<tspan dy="1.5" font-size="5.5">pt</tspan><tspan dy="-1.5"> &#x2212; &#x0177;</tspan><tspan dy="1.5" font-size="5.5">js</tspan><tspan dy="-1.5">|</tspan></text>
+  <line x1="1500" y1="504" x2="1702" y2="504" stroke="#BA322D" stroke-width="1.15" stroke-dasharray="3.5 2"/>
+  <text x="1700" y="500.5" text-anchor="end" class="axis-xxs" fill="#92221E">0.1 dB gate</text>
+  <path d="M 1502 539 C 1502.77 538.55, 1505.07 536.92, 1506.6 536.28 C 1508.14 535.64, 1509.67 535.2, 1511.21 535.17 C 1512.74 535.14, 1514.28 535.62, 1515.81 536.09 C 1517.35 536.56, 1518.88 537.56, 1520.42 537.99 C 1521.95 538.43, 1523.49 538.56, 1525.02 538.7 C 1526.56 538.85, 1528.09 538.99, 1529.63 538.87 C 1531.16 538.76, 1532.7 538.26, 1534.23 538.02 C 1535.77 537.77, 1537.3 537.34, 1538.84 537.4 C 1540.37 537.46, 1541.91 538.38, 1543.44 538.36 C 1544.98 538.35, 1546.51 537.87, 1548.05 537.33 C 1549.58 536.79, 1551.12 535.59, 1552.65 535.14 C 1554.19 534.69, 1555.72 534.45, 1557.26 534.64 C 1558.79 534.83, 1560.33 535.58, 1561.86 536.3 C 1563.4 537.01, 1564.93 538.85, 1566.47 538.93 C 1568 539.01, 1569.53 537.21, 1571.07 536.8 C 1572.6 536.38, 1574.14 536.31, 1575.67 536.44 C 1577.21 536.57, 1578.74 537.18, 1580.28 537.57 C 1581.81 537.97, 1583.35 538.59, 1584.88 538.8 C 1586.42 539.01, 1587.95 539.04, 1589.49 538.84 C 1591.02 538.64, 1592.56 538.02, 1594.09 537.59 C 1595.63 537.16, 1597.16 536.46, 1598.7 536.24 C 1600.23 536.02, 1601.77 535.95, 1603.3 536.27 C 1604.84 536.6, 1606.37 538.08, 1607.91 538.19 C 1609.44 538.3, 1610.98 537.5, 1612.51 536.95 C 1614.05 536.4, 1615.58 535.25, 1617.12 534.91 C 1618.65 534.58, 1620.19 534.62, 1621.72 534.94 C 1623.26 535.26, 1624.79 536.16, 1626.33 536.82 C 1627.86 537.48, 1629.4 538.74, 1630.93 538.9 C 1632.47 539.06, 1634 537.88, 1635.53 537.76 C 1637.07 537.65, 1638.6 538.06, 1640.14 538.21 C 1641.67 538.37, 1643.21 538.66, 1644.74 538.7 C 1646.28 538.73, 1647.81 538.47, 1649.35 538.42 C 1650.88 538.36, 1652.42 538.7, 1653.95 538.35 C 1655.49 537.99, 1657.02 536.85, 1658.56 536.29 C 1660.09 535.73, 1661.63 535.09, 1663.16 534.99 C 1664.7 534.89, 1666.23 535.15, 1667.77 535.69 C 1669.3 536.22, 1670.84 537.99, 1672.37 538.2 C 1673.91 538.41, 1675.44 537.41, 1676.98 536.95 C 1678.51 536.5, 1680.05 535.63, 1681.58 535.47 C 1683.12 535.31, 1684.65 535.63, 1686.19 536.01 C 1687.72 536.38, 1689.26 537.23, 1690.79 537.72 C 1692.33 538.21, 1693.86 538.73, 1695.4 538.94 C 1696.93 539.15, 1699.23 538.98, 1700 538.99 L 1700 545 L 1502 545 Z" fill="#D0EAE1" opacity="0.85"/>
+  <path d="M 1502 539 C 1502.77 538.55, 1505.07 536.92, 1506.6 536.28 C 1508.14 535.64, 1509.67 535.2, 1511.21 535.17 C 1512.74 535.14, 1514.28 535.62, 1515.81 536.09 C 1517.35 536.56, 1518.88 537.56, 1520.42 537.99 C 1521.95 538.43, 1523.49 538.56, 1525.02 538.7 C 1526.56 538.85, 1528.09 538.99, 1529.63 538.87 C 1531.16 538.76, 1532.7 538.26, 1534.23 538.02 C 1535.77 537.77, 1537.3 537.34, 1538.84 537.4 C 1540.37 537.46, 1541.91 538.38, 1543.44 538.36 C 1544.98 538.35, 1546.51 537.87, 1548.05 537.33 C 1549.58 536.79, 1551.12 535.59, 1552.65 535.14 C 1554.19 534.69, 1555.72 534.45, 1557.26 534.64 C 1558.79 534.83, 1560.33 535.58, 1561.86 536.3 C 1563.4 537.01, 1564.93 538.85, 1566.47 538.93 C 1568 539.01, 1569.53 537.21, 1571.07 536.8 C 1572.6 536.38, 1574.14 536.31, 1575.67 536.44 C 1577.21 536.57, 1578.74 537.18, 1580.28 537.57 C 1581.81 537.97, 1583.35 538.59, 1584.88 538.8 C 1586.42 539.01, 1587.95 539.04, 1589.49 538.84 C 1591.02 538.64, 1592.56 538.02, 1594.09 537.59 C 1595.63 537.16, 1597.16 536.46, 1598.7 536.24 C 1600.23 536.02, 1601.77 535.95, 1603.3 536.27 C 1604.84 536.6, 1606.37 538.08, 1607.91 538.19 C 1609.44 538.3, 1610.98 537.5, 1612.51 536.95 C 1614.05 536.4, 1615.58 535.25, 1617.12 534.91 C 1618.65 534.58, 1620.19 534.62, 1621.72 534.94 C 1623.26 535.26, 1624.79 536.16, 1626.33 536.82 C 1627.86 537.48, 1629.4 538.74, 1630.93 538.9 C 1632.47 539.06, 1634 537.88, 1635.53 537.76 C 1637.07 537.65, 1638.6 538.06, 1640.14 538.21 C 1641.67 538.37, 1643.21 538.66, 1644.74 538.7 C 1646.28 538.73, 1647.81 538.47, 1649.35 538.42 C 1650.88 538.36, 1652.42 538.7, 1653.95 538.35 C 1655.49 537.99, 1657.02 536.85, 1658.56 536.29 C 1660.09 535.73, 1661.63 535.09, 1663.16 534.99 C 1664.7 534.89, 1666.23 535.15, 1667.77 535.69 C 1669.3 536.22, 1670.84 537.99, 1672.37 538.2 C 1673.91 538.41, 1675.44 537.41, 1676.98 536.95 C 1678.51 536.5, 1680.05 535.63, 1681.58 535.47 C 1683.12 535.31, 1684.65 535.63, 1686.19 536.01 C 1687.72 536.38, 1689.26 537.23, 1690.79 537.72 C 1692.33 538.21, 1693.86 538.73, 1695.4 538.94 C 1696.93 539.15, 1699.23 538.98, 1700 538.99" fill="none" stroke="#165041" stroke-width="1.5"/>
+  <text x="1700" y="525" text-anchor="end" class="axis-xxs" fill="#165041">&#x2212;84 dBFS floor</text>
+  <rect x="1504" y="572" width="194" height="22" rx="11" fill="#EDF6F3" stroke="#9ACBB9" stroke-width="1.0"/>
+  <text x="1601.0" y="586.2" text-anchor="middle" class="micro-hdr" fill="#165041">&#x2713; &lt; 0.1 dB Parity &#x00B7; PyTorch &#x2194; EEL2</text>
+  <text x="1601.0" y="609" text-anchor="middle" class="axis-xs" fill="#52606D">Verified on every push (<tspan class="mono-xs" fill="#92221E">ysfx-parity</tspan>)</text>
+  <line x1="1601.0" y1="648" x2="1601.0" y2="620" stroke="#226F5B" stroke-width="2.0" marker-end="url(#arr-em)"/>
+  <rect x="1611.0" y="625" width="60" height="16" rx="8" fill="#EDF6F3" stroke="#9ACBB9" stroke-width="0.85"/>
+  <text x="1641.0" y="636" text-anchor="middle" class="mono-xs" fill="#165041">&#x0177;<tspan dy="1.8" font-size="6.5">jsfx</tspan></text>
+  <rect x="1482" y="648" width="238" height="236" rx="8" fill="#FFFFFF" stroke="#9ACBB9" stroke-width="1.2"/>
+  <text x="1493" y="666" class="sub-hdr" fill="#165041">C++ <tspan class="mono-xs" fill="#165041">ysfx</tspan> &amp; CI Gates</text>
+  <text x="1709" y="666" text-anchor="end" class="mono-xs" fill="#52606D">ci.yml</text>
+  <line x1="1492" y1="674" x2="1710" y2="674" stroke="#D6DDE5" stroke-width="0.85"/>
+  <rect x="1493" y="682" width="216" height="32" rx="6" fill="#EDF6F3" stroke="#9ACBB9" stroke-width="0.95"/>
+  <text x="1601.0" y="695.5" text-anchor="middle" class="mono-xs" fill="#165041">libysfx_bridge.so (Apache-2.0)</text>
+  <text x="1601.0" y="708" text-anchor="middle" class="axis-xxs" fill="#52606D">In-process EEL2 VM &#x00B7; jpcima/ysfx</text>
+  <circle cx="1503" cy="732" r="6.2" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.15"/>
+  <path d="M 1500 732.2 L 1502.2 734.4 L 1506.2 729.7" fill="none" stroke="#226F5B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1515" y="735.2" class="mono-xs" fill="#17202A">ysfx-parity</text>
+  <text x="1708" y="735.2" text-anchor="end" class="axis-xs" fill="#52606D">REQUIRE_YSFX=1</text>
+  <line x1="1496" y1="746" x2="1706" y2="746" stroke="#D6DDE5" stroke-width="0.65"/>
+  <circle cx="1503" cy="760" r="6.2" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.15"/>
+  <path d="M 1500 760.2 L 1502.2 762.4 L 1506.2 757.7" fill="none" stroke="#226F5B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1515" y="763.2" class="mono-xs" fill="#17202A">emit --check</text>
+  <text x="1708" y="763.2" text-anchor="end" class="axis-xs" fill="#52606D">0 / 30 JSFX drift</text>
+  <line x1="1496" y1="774" x2="1706" y2="774" stroke="#D6DDE5" stroke-width="0.65"/>
+  <circle cx="1503" cy="788" r="6.2" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.15"/>
+  <path d="M 1500 788.2 L 1502.2 790.4 L 1506.2 785.7" fill="none" stroke="#226F5B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1515" y="791.2" class="mono-xs" fill="#17202A">test-linux</text>
+  <text x="1708" y="791.2" text-anchor="end" class="axis-xs" fill="#52606D">IR &#x00B7; passes &#x00B7; ops</text>
+  <line x1="1496" y1="802" x2="1706" y2="802" stroke="#D6DDE5" stroke-width="0.65"/>
+  <circle cx="1503" cy="816" r="6.2" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.15"/>
+  <path d="M 1500 816.2 L 1502.2 818.4 L 1506.2 813.7" fill="none" stroke="#226F5B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1515" y="819.2" class="mono-xs" fill="#17202A">mypy strict</text>
+  <text x="1708" y="819.2" text-anchor="end" class="axis-xs" fill="#52606D">65 / 65 clean</text>
+  <line x1="1496" y1="830" x2="1706" y2="830" stroke="#D6DDE5" stroke-width="0.65"/>
+  <circle cx="1503" cy="844" r="6.2" fill="#EDF6F3" stroke="#226F5B" stroke-width="1.15"/>
+  <path d="M 1500 844.2 L 1502.2 846.4 L 1506.2 841.7" fill="none" stroke="#226F5B" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="1515" y="847.2" class="mono-xs" fill="#17202A">ruff + wheel</text>
+  <text x="1708" y="847.2" text-anchor="end" class="axis-xs" fill="#52606D">non-editable CI</text>
+  <!-- ==================== INTER-STAGE CONNECTORS (ZERO CROSSINGS) ==================== -->
+  <line x1="326" y1="489" x2="364" y2="489" stroke="#17202A" stroke-width="2.3" marker-end="url(#arr-ink)"/>
+  <rect x="331" y="466" width="32" height="16" rx="8" fill="#F2F0FA" stroke="#BEB5E5" stroke-width="0.9"/>
+  <text x="347" y="477" text-anchor="middle" class="mono-xs" fill="#3E3375">IR</text>
+  <line x1="742" y1="489" x2="768" y2="489" stroke="#17202A" stroke-width="2.3"/>
+  <path d="M 768 489 L 768 279 L 792 279" fill="none" stroke="#235E8A" stroke-width="2.3" marker-end="url(#arr-blue)"/>
+  <path d="M 768 489 L 768 699 L 792 699" fill="none" stroke="#226F5B" stroke-width="2.3" marker-end="url(#arr-em)"/>
+  <polygon points="768,475 782,489 768,503 754,489" fill="#17202A" stroke="#FFFFFF" stroke-width="1.5"/>
+  <circle cx="768" cy="489" r="3.2" fill="#FFFFFF"/>
+  <line x1="1430" y1="214" x2="1466" y2="214" stroke="#235E8A" stroke-width="2.2" marker-end="url(#arr-blue)"/>
+  <text x="1448" y="205" text-anchor="middle" class="mono-xs" fill="#184568">&#x0177;<tspan dy="1.8" font-size="6.5">pt</tspan></text>
+  <line x1="1430" y1="764" x2="1466" y2="764" stroke="#226F5B" stroke-width="2.2" marker-end="url(#arr-em)"/>
+  <text x="1448" y="755" text-anchor="middle" class="mono-xs" fill="#165041">&#x0177;<tspan dy="1.8" font-size="6.5">js</tspan></text>
+</svg>

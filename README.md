@@ -97,14 +97,11 @@ uv venv && uv pip install -e ".[audio,dev]"
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    G["GraphBuilder / DspGraph IR<br/>(38 primitives, 30 plugins)"] --> P["Compiler Passes<br/>(LTI Fusion · Env Batching ·<br/>PDC Align · EEL2 Allocator)"]
-    P --> PT["PyTorch Backend<br/>(Autograd · CPU / MPS · B>=1)"]
-    P --> JS["JSFX Backend<br/>(30 .jsfx + Case-Collision Lint)"]
-    JS -.-> Y["Optional ysfx Bridge<br/>(Apache-2.0 jpcima/ysfx)"]
-    PT -.-> Y
-```
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="dsp-graph Compiler Architecture" width="100%">
+</p>
+
+*Single-source compiler flow from typed `GraphBuilder` DAG IR (`38` ops, `30` built-in plugins) through four static passes (`lti_fusion`, `env_batching`, `pdc_align`, `eel_allocator`) into differentiable PyTorch/MPS modules and real-time REAPER JSFX plugins, continuously verified to `< 0.1 dB` parity against `jpcima/ysfx` in CI.*
 
 Package layout under `src/dsp_graph/`:
 - `core/` — immutable DAG IR (`Signal`, `DspNode`, `DspGraph`), parameter expressions, registries
