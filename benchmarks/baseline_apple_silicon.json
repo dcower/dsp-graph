@@ -1,0 +1,289 @@
+{
+  "meta": {
+    "git_sha": "cf9e19f",
+    "platform": "macOS-26.7.3-arm64-arm-64bit",
+    "machine": "arm64",
+    "sr": 48000,
+    "dur_s": 10.0,
+    "repeats": 3,
+    "torch_device": "cpu"
+  },
+  "jsfx_plugins": {
+    "diode_overdrive": {
+      "mono_ms": 78.84,
+      "mono_xrt": 126.8,
+      "mono_core_pct": 0.79,
+      "stereo_ms": 144.22,
+      "stereo_xrt": 69.3
+    },
+    "blues_drive": {
+      "mono_ms": 76.64,
+      "mono_xrt": 130.5,
+      "mono_core_pct": 0.77,
+      "stereo_ms": 114.15,
+      "stereo_xrt": 87.6
+    },
+    "high_gain_amp": {
+      "mono_ms": 167.94,
+      "mono_xrt": 59.5,
+      "mono_core_pct": 1.68,
+      "stereo_ms": 304.26,
+      "stereo_xrt": 32.9
+    },
+    "modern_rhythm_amp": {
+      "mono_ms": 180.05,
+      "mono_xrt": 55.5,
+      "mono_core_pct": 1.8,
+      "stereo_ms": 309.33,
+      "stereo_xrt": 32.3
+    },
+    "bass_tube_amp": {
+      "mono_ms": 60.42,
+      "mono_xrt": 165.5,
+      "mono_core_pct": 0.6,
+      "stereo_ms": 61.19,
+      "stereo_xrt": 163.4
+    },
+    "vintage_bass_amp": {
+      "mono_ms": 229.06,
+      "mono_xrt": 43.7,
+      "mono_core_pct": 2.29,
+      "stereo_ms": 381.55,
+      "stereo_xrt": 26.2
+    },
+    "classic_mark_clean": {
+      "mono_ms": 165.47,
+      "mono_xrt": 60.4,
+      "mono_core_pct": 1.65,
+      "stereo_ms": 264.52,
+      "stereo_xrt": 37.8
+    },
+    "cab_sim": {
+      "mono_ms": 70.28,
+      "mono_xrt": 142.3,
+      "mono_core_pct": 0.7,
+      "stereo_ms": 79.03,
+      "stereo_xrt": 126.5
+    },
+    "stomp_comp": {
+      "mono_ms": 22.52,
+      "mono_xrt": 444.1,
+      "mono_core_pct": 0.23,
+      "stereo_ms": 22.4,
+      "stereo_xrt": 446.5
+    },
+    "stomp_delay": {
+      "mono_ms": 25.89,
+      "mono_xrt": 386.3,
+      "mono_core_pct": 0.26,
+      "stereo_ms": 25.87,
+      "stereo_xrt": 386.5
+    },
+    "tape_echo": {
+      "mono_ms": 73.83,
+      "mono_xrt": 135.4,
+      "mono_core_pct": 0.74,
+      "stereo_ms": 75.09,
+      "stereo_xrt": 133.2
+    },
+    "hall_reverb": {
+      "mono_ms": 134.97,
+      "mono_xrt": 74.1,
+      "mono_core_pct": 1.35,
+      "stereo_ms": 133.88,
+      "stereo_xrt": 74.7
+    },
+    "phaser_4stage": {
+      "mono_ms": 80.26,
+      "mono_xrt": 124.6,
+      "mono_core_pct": 0.8,
+      "stereo_ms": 86.71,
+      "stereo_xrt": 115.3
+    },
+    "analog_flanger": {
+      "mono_ms": 46.51,
+      "mono_xrt": 215.0,
+      "mono_core_pct": 0.47,
+      "stereo_ms": 46.44,
+      "stereo_xrt": 215.3
+    },
+    "analog_chorus": {
+      "mono_ms": 70.17,
+      "mono_xrt": 142.5,
+      "mono_core_pct": 0.7,
+      "stereo_ms": 70.04,
+      "stereo_xrt": 142.8
+    },
+    "amp_tremolo": {
+      "mono_ms": 14.85,
+      "mono_xrt": 673.4,
+      "mono_core_pct": 0.15,
+      "stereo_ms": 14.89,
+      "stereo_xrt": 671.7
+    },
+    "pitch_harmonizer": {
+      "mono_ms": 42.96,
+      "mono_xrt": 232.8,
+      "mono_core_pct": 0.43,
+      "stereo_ms": 49.52,
+      "stereo_xrt": 202.0
+    }
+  },
+  "jsfx_chains": {
+    "guitar_rig_3stage_od_amp_cab": {
+      "separate_ms": 319.3,
+      "separate_xrt": 31.3,
+      "fused_live_ms": 286.0,
+      "fused_live_xrt": 35.0,
+      "fused_live_speedup": 1.12,
+      "fused_live_esr_db": -141.9,
+      "fused_live_stats": {
+        "gains_elided": 0,
+        "gains_fused": 0,
+        "biquads_fused": 1,
+        "oversamples_fused": 0,
+        "lti_folded_into_fir": 0,
+        "lti_chains_lowered_to_fir": 0
+      },
+      "fused_frozen_ms": 273.05,
+      "fused_frozen_xrt": 36.6,
+      "fused_frozen_speedup": 1.17,
+      "fused_frozen_esr_db": -141.8,
+      "fused_frozen_stats": {
+        "gains_elided": 2,
+        "gains_fused": 0,
+        "biquads_fused": 1,
+        "oversamples_fused": 0,
+        "lti_folded_into_fir": 4,
+        "lti_chains_lowered_to_fir": 0
+      }
+    },
+    "guitar_rig_4stage_with_delay": {
+      "separate_ms": 348.11,
+      "separate_xrt": 28.7,
+      "fused_live_ms": 293.45,
+      "fused_live_xrt": 34.1,
+      "fused_live_speedup": 1.19,
+      "fused_live_esr_db": -140.6,
+      "fused_live_stats": {
+        "gains_elided": 0,
+        "gains_fused": 0,
+        "biquads_fused": 1,
+        "oversamples_fused": 0,
+        "lti_folded_into_fir": 0,
+        "lti_chains_lowered_to_fir": 0
+      },
+      "fused_frozen_ms": 274.77,
+      "fused_frozen_xrt": 36.4,
+      "fused_frozen_speedup": 1.27,
+      "fused_frozen_esr_db": -140.6,
+      "fused_frozen_stats": {
+        "gains_elided": 3,
+        "gains_fused": 0,
+        "biquads_fused": 1,
+        "oversamples_fused": 0,
+        "lti_folded_into_fir": 4,
+        "lti_chains_lowered_to_fir": 0
+      }
+    },
+    "bass_rig_3stage_comp_amp_cab": {
+      "separate_ms": 148.97,
+      "separate_xrt": 67.1,
+      "fused_live_ms": 125.86,
+      "fused_live_xrt": 79.5,
+      "fused_live_speedup": 1.18,
+      "fused_live_esr_db": -142.0,
+      "fused_live_stats": {
+        "gains_elided": 0,
+        "gains_fused": 1,
+        "biquads_fused": 0,
+        "oversamples_fused": 0,
+        "lti_folded_into_fir": 0,
+        "lti_chains_lowered_to_fir": 0
+      },
+      "fused_frozen_ms": 96.85,
+      "fused_frozen_xrt": 103.2,
+      "fused_frozen_speedup": 1.54,
+      "fused_frozen_esr_db": -142.0,
+      "fused_frozen_stats": {
+        "gains_elided": 3,
+        "gains_fused": 0,
+        "biquads_fused": 0,
+        "oversamples_fused": 0,
+        "lti_folded_into_fir": 4,
+        "lti_chains_lowered_to_fir": 0
+      }
+    },
+    "dual_os4_boundary_fusion": {
+      "separate_ms": 141.52,
+      "fused_live_ms": 93.74,
+      "fused_live_speedup": 1.51,
+      "pdc_before": 10,
+      "pdc_after": 5,
+      "fused_live_esr_db": -1.0,
+      "fused_live_stats": {
+        "gains_elided": 0,
+        "gains_fused": 0,
+        "biquads_fused": 0,
+        "oversamples_fused": 1,
+        "lti_folded_into_fir": 0,
+        "lti_chains_lowered_to_fir": 0
+      }
+    }
+  },
+  "jsfx_domain_dispatch": {
+    "short_fir_16t_auto_direct": {
+      "baseline_ms": 26.43,
+      "smart_ms": 20.42,
+      "speedup": 1.29,
+      "stereo_baseline_ms": 26.74,
+      "stereo_smart_ms": 23.23,
+      "pdc_before": 64,
+      "pdc_after": 0,
+      "esr_db": -344.9
+    },
+    "cab_2048t_nupols_pdc128": {
+      "baseline_ms": 39.69,
+      "smart_ms": 53.87,
+      "speedup": 0.74,
+      "stereo_smart_ms": 54.32,
+      "pdc_before": 512,
+      "pdc_after": 128,
+      "esr_db": -183.6
+    },
+    "eq_cascade_16svf_to_fft": {
+      "baseline_ms": 102.76,
+      "smart_ms": 31.05,
+      "speedup": 3.31,
+      "stereo_baseline_ms": 112.81,
+      "stereo_smart_ms": 31.26,
+      "fir_taps": 512,
+      "pdc_before": 0,
+      "pdc_after": 256,
+      "esr_db": -103.1,
+      "stats": {
+        "gains_elided": 0,
+        "gains_fused": 0,
+        "biquads_fused": 0,
+        "oversamples_fused": 0,
+        "lti_folded_into_fir": 0,
+        "lti_chains_lowered_to_fir": 1
+      }
+    }
+  },
+  "torch_fwd_bwd": {
+    "diode_overdrive": {
+      "step_ms": 20.29
+    },
+    "high_gain_amp": {
+      "step_ms": 59.02
+    },
+    "cab_sim": {
+      "step_ms": 13.25
+    },
+    "composed_guitar_rig": {
+      "step_ms": 105.58
+    }
+  },
+  "git_commit": "a52932f"
+}
