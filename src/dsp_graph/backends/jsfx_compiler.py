@@ -12,7 +12,76 @@ from dsp_graph.passes.eel_allocator import (
     EelMemAllocator,
     lint_eel_case_collisions,
 )
+from dsp_graph.passes.graph_opt import optimize_graph
 from dsp_graph.passes.pdc_align import analyze_pdc, emit_bypass_ring
+
+_MONO_SAFE_SHAPERS = frozenset(
+    {"fast_tanh", "even_quad", "soft_rect", "soft_knee_clip", "fet_warm", "quad_warm"}
+)
+
+
+def _mono_fastpath_prefix_len(graph: DspGraph) -> int:
+    """Return length `k` of the longest L/R-symmetric prefix worth a dynamic mono fast-path (0 if none)."""
+    if graph.has_sidechain:
+        return 0
+    heavy = 0
+    lti_cnt = 0
+    k = 0
+    for node in graph.nodes:
+        op, ad = node.op, node.attr_dict()
+        ok = False
+        if op == "Input":
+            ok = ad.get("channels", "stereo") == "stereo"
+        elif op == "Gain":
+            ok = "gain_r" not in ad and node.inputs[0].channels == "stereo"
+        elif op == "ParallelSum":
+            ok = node.outputs[0].channels == "stereo" and len({s.pdc for s in node.inputs}) == 1
+        elif op in ("SVF", "DCBlock", "AnalogBiquad"):
+            ok = node.inputs[0].channels == "stereo"
+            if ok:
+                lti_cnt += 1
+        elif op == "ToneStack":
+            ok = node.inputs[0].channels == "stereo"
+            if ok:
+                heavy += 1
+        elif op == "Waveshaper":
+            ok = (
+                node.inputs[0].channels == "stereo"
+                and len(node.inputs) == 1
+                and ad.get("kind") in _MONO_SAFE_SHAPERS
+            )
+        elif op == "Oversample":
+            ok = not ad.get("ms_pair", False) and node.inputs[0].channels == "stereo"
+            if ok:
+                heavy += 1
+        elif op == "FirConv":
+            ok = ad.get("taps_r") is None and node.inputs[0].channels == "stereo"
+            if ok:
+                heavy += 1
+        elif op == "EnvFollower":
+            ok = (
+                len(node.outputs) == 1
+                and node.outputs[0].channels == "ctrl_mono"
+                and node.inputs[0].channels in ("stereo", "mono", "ctrl_mono")
+            )
+        elif op == "GainCurve":
+            ok = (
+                len(node.outputs) == 1
+                and node.outputs[0].channels == "ctrl_mono"
+                and all(s.channels in ("mono", "ctrl_mono") for s in node.inputs)
+            )
+        elif op == "ModGain":
+            ok = (
+                node.inputs[0].channels == "stereo"
+                and node.inputs[1].channels in ("mono", "ctrl_mono")
+                and node.inputs[0].pdc == node.inputs[1].pdc
+            )
+        if not ok:
+            break
+        k += 1
+    if k == 0 or (heavy == 0 and lti_cnt < 3):
+        return 0
+    return k
 
 
 def emit_jsfx(
@@ -20,8 +89,11 @@ def emit_jsfx(
     *,
     import_path: str = "alchemist/lib_core.jsfx-inc",
     strict_case_lint: bool = True,
+    optimize: bool = True,
 ) -> str:
     """Emit a complete REAPER `.jsfx` file from a `DspGraph` via registered `OpHandler`s."""
+    if optimize:
+        graph = optimize_graph(graph)
     ps = {p.key: p.idx for p in graph.params}
     lines: list[str] = [
         f"desc:{graph.desc}",
@@ -42,10 +114,13 @@ def emit_jsfx(
     lines.extend(["out_pin:Left Output", "out_pin:Right Output", "", f"import {import_path}", ""])
 
     pdc_plan = analyze_pdc(graph)
+    mono_k = _mono_fastpath_prefix_len(graph)
+    use_mono_fp = mono_k > 0
     ctx = JsfxEmitContext(
         graph=graph,
         param_sliders=ps,
         mem=EelMemAllocator(0),
+        emit_mono_fastpath=use_mono_fp,
     )
 
     byp_lines: list[str] | None = None
@@ -66,8 +141,20 @@ def emit_jsfx(
     for dk, expr in graph.derived:
         ctx.update_lines.append(f"  d_{dk} = {ctx.eel(expr)};")
 
-    for node in graph.nodes:
+    prefix_sample_end = 0
+    for idx, node in enumerate(graph.nodes):
+        if use_mono_fp and idx == mono_k:
+            prefix_sample_end = len(ctx.sample_lines)
+            ctx.emit_mono_fastpath = False
+        s0 = len(ctx.sample_lines)
         get_op_handler(node.op).emit_jsfx(node, ctx)
+        if use_mono_fp and idx < mono_k and node.op in ("EnvFollower", "GainCurve"):
+            if node.op == "EnvFollower" and node.inputs[0].channels == "stereo":
+                il_v, ir_v = ctx.get_vars(node.inputs[0])
+                ctx.mono_sample_lines.append(f"  {ir_v} = {il_v};")
+            ctx.mono_sample_lines.extend(ctx.sample_lines[s0:])
+    if use_mono_fp and mono_k == len(graph.nodes):
+        prefix_sample_end = len(ctx.sample_lines)
 
     lines.extend(
         [
@@ -83,6 +170,8 @@ def emit_jsfx(
         lines.append(fn_src)
         lines.append("")
     lines.extend(ctx.init_clr)
+    if use_mono_fp:
+        lines.append("alc_mono_lock = 1;")
     lines.append("")
     lines.append("function update_params() (")
     lines.extend(ctx.update_lines)
@@ -94,6 +183,53 @@ def emit_jsfx(
     lines.extend([");", "update_params();", "", "@slider", "update_params();", ""])
 
     out_l, out_r = ctx.get_vars(graph.output)
+    if use_mono_fp and mono_k == len(graph.nodes):
+        body_lines: list[str] = ["alc_mono_lock && (spl0 == spl1) ? ("]
+        body_lines.extend(ln if ln.startswith("  ") else "  " + ln for ln in ctx.mono_sample_lines)
+        body_lines.append(f"  spl0 = {out_l}; spl1 = {out_l};")
+        body_lines.append(") : (")
+        if ctx.sync_lr_lines:
+            body_lines.append("  alc_mono_lock ? (")
+            body_lines.append("    alc_mono_lock = 0;")
+            body_lines.extend("    " + ln.lstrip() for ln in ctx.sync_lr_lines)
+            body_lines.append("  );")
+        else:
+            body_lines.append("  alc_mono_lock = 0;")
+        body_lines.extend(ln if ln.startswith("  ") else "  " + ln for ln in ctx.sample_lines)
+        body_lines.append(f"  spl0 = {out_l}; spl1 = {out_r};")
+        body_lines.append(");")
+    elif use_mono_fp:
+        prefix_ids = {n.id for n in graph.nodes[:mono_k]}
+        boundary_sigs: list[tuple[str, str]] = []
+        seen_b: set[tuple[str, int]] = set()
+        for tail_n in graph.nodes[mono_k:]:
+            for inp in tail_n.inputs:
+                key = (inp.node_id, inp.port)
+                if inp.node_id in prefix_ids and key not in seen_b:
+                    seen_b.add(key)
+                    vt = ctx.get_vars(inp)
+                    if len(vt) == 2:
+                        boundary_sigs.append((vt[0], vt[1]))
+        body_lines = ["alc_mono_lock && (spl0 == spl1) ? ("]
+        body_lines.extend(ln if ln.startswith("  ") else "  " + ln for ln in ctx.mono_sample_lines)
+        body_lines.extend(f"  {br} = {bl};" for bl, br in boundary_sigs)
+        body_lines.append(") : (")
+        if ctx.sync_lr_lines:
+            body_lines.append("  alc_mono_lock ? (")
+            body_lines.append("    alc_mono_lock = 0;")
+            body_lines.extend("    " + ln.lstrip() for ln in ctx.sync_lr_lines)
+            body_lines.append("  );")
+        else:
+            body_lines.append("  alc_mono_lock = 0;")
+        body_lines.extend(
+            ln if ln.startswith("  ") else "  " + ln for ln in ctx.sample_lines[:prefix_sample_end]
+        )
+        body_lines.append(");")
+        body_lines.extend(ctx.sample_lines[prefix_sample_end:])
+        body_lines.append(f"spl0 = {out_l}; spl1 = {out_r};")
+    else:
+        body_lines = [*ctx.sample_lines, f"spl0 = {out_l}; spl1 = {out_r};"]
+
     lines.append("@sample")
     if graph.bypass_cond:
         lines.append("is_bypass ? (")
@@ -102,12 +238,10 @@ def emit_jsfx(
         else:
             lines.append("  spl0 = spl0; spl1 = spl1;")
         lines.append(") : (")
-        lines.extend(ln if ln.startswith("  ") else "  " + ln for ln in ctx.sample_lines)
-        lines.append(f"  spl0 = {out_l}; spl1 = {out_r};")
+        lines.extend("  " + ln for ln in body_lines)
         lines.append(");")
     else:
-        lines.extend(ctx.sample_lines)
-        lines.append(f"spl0 = {out_l}; spl1 = {out_r};")
+        lines.extend(body_lines)
     lines.append("")
     src = "\n".join(lines)
 

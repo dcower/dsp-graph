@@ -176,23 +176,23 @@
   <line x1="184" y1="682" x2="206" y2="682" stroke="#B5621E" stroke-width="1.8" stroke-dasharray="3 2.2"/>
   <text x="212" y="685" class="axis-xs" fill="#2E3B47">ctrl (env/GR)</text>
   <rect x="40" y="718" width="274" height="166" rx="8" fill="#FFFFFF" stroke="#B8C4D1" stroke-width="1.1" filter="url(#card-shadow)"/>
-  <text x="52" y="737" class="sub-hdr" fill="#17202A">Built-In Library (38 Ops &#x00B7; 30 Plugins)</text>
+  <text x="52" y="737" class="sub-hdr" fill="#17202A">Built-In Library (51 Ops &#x00B7; 60 Plugins)</text>
   <line x1="50" y1="745" x2="304" y2="745" stroke="#D6DDE5" stroke-width="0.85"/>
-  <rect x="51" y="754" width="122" height="22" rx="5" fill="#EEF5FA" stroke="#A9CAE3" stroke-width="0.9"/>
-  <text x="59" y="768.2" class="micro-lbl" fill="#184568">Dynamics</text>
-  <text x="165" y="768.2" text-anchor="end" class="mono-xs" fill="#184568">11</text>
-  <rect x="179" y="754" width="122" height="22" rx="5" fill="#F2F0FA" stroke="#BEB5E5" stroke-width="0.9"/>
-  <text x="187" y="768.2" class="micro-lbl" fill="#3E3375">Spectral</text>
-  <text x="293" y="768.2" text-anchor="end" class="mono-xs" fill="#3E3375">5</text>
-  <rect x="51" y="781" width="122" height="22" rx="5" fill="#EDF6F3" stroke="#9ACBB9" stroke-width="0.9"/>
-  <text x="59" y="795.2" class="micro-lbl" fill="#165041">EQ / M-S</text>
-  <text x="165" y="795.2" text-anchor="end" class="mono-xs" fill="#165041">4</text>
-  <rect x="179" y="781" width="122" height="22" rx="5" fill="#FDF5EC" stroke="#E5BE8F" stroke-width="0.9"/>
-  <text x="187" y="795.2" class="micro-lbl" fill="#8C4812">Saturation</text>
-  <text x="293" y="795.2" text-anchor="end" class="mono-xs" fill="#8C4812">4</text>
-  <rect x="51" y="808" width="122" height="22" rx="5" fill="#EEF5FA" stroke="#A9CAE3" stroke-width="0.9"/>
-  <text x="59" y="822.2" class="micro-lbl" fill="#184568">Spatial</text>
-  <text x="165" y="822.2" text-anchor="end" class="mono-xs" fill="#184568">3</text>
+  <rect x="51" y="754" width="122" height="22" rx="5" fill="#FDF5EC" stroke="#E5BE8F" stroke-width="0.9"/>
+  <text x="59" y="768.2" class="micro-lbl" fill="#8C4812">Saturation</text>
+  <text x="165" y="768.2" text-anchor="end" class="mono-xs" fill="#8C4812">22</text>
+  <rect x="179" y="754" width="122" height="22" rx="5" fill="#EEF5FA" stroke="#A9CAE3" stroke-width="0.9"/>
+  <text x="187" y="768.2" class="micro-lbl" fill="#184568">Dynamics</text>
+  <text x="293" y="768.2" text-anchor="end" class="mono-xs" fill="#184568">13</text>
+  <rect x="51" y="781" width="122" height="22" rx="5" fill="#EEF5FA" stroke="#A9CAE3" stroke-width="0.9"/>
+  <text x="59" y="795.2" class="micro-lbl" fill="#184568">Spatial</text>
+  <text x="165" y="795.2" text-anchor="end" class="mono-xs" fill="#184568">12</text>
+  <rect x="179" y="781" width="122" height="22" rx="5" fill="#F2F0FA" stroke="#BEB5E5" stroke-width="0.9"/>
+  <text x="187" y="795.2" class="micro-lbl" fill="#3E3375">Spectral</text>
+  <text x="293" y="795.2" text-anchor="end" class="mono-xs" fill="#3E3375">5</text>
+  <rect x="51" y="808" width="122" height="22" rx="5" fill="#EDF6F3" stroke="#9ACBB9" stroke-width="0.9"/>
+  <text x="59" y="822.2" class="micro-lbl" fill="#165041">EQ / M-S</text>
+  <text x="165" y="822.2" text-anchor="end" class="mono-xs" fill="#165041">5</text>
   <rect x="179" y="808" width="122" height="22" rx="5" fill="#F8FAFC" stroke="#B8C4D1" stroke-width="0.9"/>
   <text x="187" y="822.2" class="micro-lbl" fill="#52606D">Utility</text>
   <text x="293" y="822.2" text-anchor="end" class="mono-xs" fill="#52606D">2</text>
@@ -201,7 +201,7 @@
   <text x="165" y="849.2" text-anchor="end" class="mono-xs" fill="#92221E">1</text>
   <rect x="179" y="835" width="122" height="22" rx="5" fill="#17202A" stroke="#17202A" stroke-width="0.9"/>
   <text x="187" y="849.2" class="micro-lbl" fill="#FFFFFF">Plugins</text>
-  <text x="293" y="849.2" text-anchor="end" class="mono-xs" fill="#FFFFFF">30</text>
+  <text x="293" y="849.2" text-anchor="end" class="mono-xs" fill="#FFFFFF">60</text>
   <text x="177.0" y="876" text-anchor="middle" class="mono-xs" fill="#52606D">dsp_graph.ops &#x00B7; dsp_graph.catalog</text>
   <!-- ==================== STAGE 2: STATIC COMPILER & OPTIMIZATION PASSES ==================== -->
   <rect x="368" y="82" width="374" height="814" rx="11" fill="#FDF5EC" fill-opacity="0.54" stroke="#E5BE8F" stroke-width="1.25"/>

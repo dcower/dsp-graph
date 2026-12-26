@@ -6,12 +6,12 @@
   <a href="https://github.com/dcower/dsp-graph/actions/workflows/ci.yml"><img src="https://github.com/dcower/dsp-graph/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT">
-  <img src="https://img.shields.io/badge/catalog-38%20Ops%20%C2%B7%2030%20Plugins-d97706" alt="38 Ops · 30 Plugins">
+  <img src="https://img.shields.io/badge/catalog-51%20Ops%20%C2%B7%2060%20Plugins-d97706" alt="51 Ops · 60 Plugins">
 </p>
 
 Define audio DSP graphs once in Python and compile them to both differentiable PyTorch modules and REAPER JSFX plugins.
 
-`dsp-graph` is a typed DAG compiler covering **38 registered primitives** and **30 built-in studio plugins** across **65 modules** (max 504 LOC per module). Each plugin is authored once as an immutable signal graph and lowered to two backends:
+`dsp-graph` is a typed DAG compiler covering **51 registered primitives** and **60 built-in studio plugins** across modular compiler passes (max 550 LOC per module). Each plugin is authored once as an immutable signal graph and lowered to two backends:
 
 1. **PyTorch (`cpu` / Apple `mps`)** — fused LTI FFT chains, batched envelope followers, Clarke-adjoint AR envelopes, ADAA1 / 2x–4x oversampling, and interior-bounded learnable parameters.
 2. **REAPER JSFX (EEL2)** — deterministic memory allocation, automatic branch PDC alignment, and strict EEL2 case-collision linting.
@@ -21,7 +21,7 @@ Define audio DSP graphs once in Python and compile them to both differentiable P
 | Repository | Role |
 | --- | --- |
 | [`dcower/mix-alchemist`](https://github.com/dcower/mix-alchemist) | Autonomous multitrack mixing engine and optimization loop |
-| **`dcower/dsp-graph`** | Dual-target DAG compiler (`PyTorch` autograd ↔ `REAPER JSFX`) with 30 built-in plugins |
+| **`dcower/dsp-graph`** | Dual-target DAG compiler (`PyTorch` autograd ↔ `REAPER JSFX`) with 60 built-in plugins |
 | [`dcower/reaper-kit`](https://github.com/dcower/reaper-kit) | Headless REAPER automation, `.rpp` graph tooling, and DSP utilities |
 | [`dcower/mix-alchemist-site`](https://github.com/dcower/mix-alchemist-site) | Showcase, interactive walkthrough, and audio comparisons |
 
@@ -92,8 +92,9 @@ uv venv && uv pip install -e ".[audio,dev]"
 - **Parallel envelope batching** — independent attack/release envelopes batch across a single kernel call on CPU and Apple `mps`, with finite outputs and gradients for `B >= 1`.
 - **Automatic branch PDC alignment** — parallel wet/dry and multiband branches compute exact delay differences and insert compensating delays automatically.
 - **EEL2 case-collision lint** — static checker rejects case-insensitive variable/function collisions before emission (EEL2 identifiers are case-insensitive).
-- **CI-verified Linux `ysfx` parity** — every push and PR builds/caches upstream Apache-2.0 [`jpcima/ysfx`](https://github.com/jpcima/ysfx) and checks real EEL2 ↔ PyTorch parity with `DSP_GRAPH_REQUIRE_YSFX=1`, plus zero drift on all 30 checked-in `.jsfx` files.
-- **Strict static typing** — `mypy` clean across all 65 modules under `src/dsp_graph/`, alongside `ruff` lint and non-editable wheel checks.
+- **CI-verified Linux `ysfx` parity** — every push and PR builds/caches upstream Apache-2.0 [`jpcima/ysfx`](https://github.com/jpcima/ysfx) and checks real EEL2 ↔ PyTorch parity with `DSP_GRAPH_REQUIRE_YSFX=1`, plus zero drift on all 60 checked-in `.jsfx` files.
+- **Physical circuit calibration** — `dsp_graph.calibration` promotes static node attributes (including inside `Oversample`) to learnable parameters, optimizes with multi-resolution STFT / Welch PSD losses, snaps resistors & capacitors to `E12`/`E24`/`E96`, and evaluates capture manifests with optional `ysfx` parity and RT throughput checks.
+- **Strict static typing** — `mypy` clean across all 101 modules under `src/dsp_graph/`, alongside `ruff` lint and non-editable wheel checks.
 
 ## Architecture
 
@@ -101,24 +102,50 @@ uv venv && uv pip install -e ".[audio,dev]"
   <img src="docs/assets/architecture.svg" alt="dsp-graph Compiler Architecture" width="100%">
 </p>
 
-*Single-source compiler flow from typed `GraphBuilder` DAG IR (`38` ops, `30` built-in plugins) through four static passes (`lti_fusion`, `env_batching`, `pdc_align`, `eel_allocator`) into differentiable PyTorch/MPS modules and real-time REAPER JSFX plugins, continuously verified to `< 0.1 dB` parity against `jpcima/ysfx` in CI.*
+*Single-source compiler flow from typed `GraphBuilder` DAG IR (`50` ops, `60` built-in plugins) through static passes (`graph_opt`, `lti_fusion`, `env_batching`, `pdc_align`, `eel_allocator`) into differentiable PyTorch/MPS modules and real-time REAPER JSFX plugins, continuously verified to `< 0.1 dB` parity against `jpcima/ysfx` in CI.*
 
 Package layout under `src/dsp_graph/`:
 - `core/` — immutable DAG IR (`Signal`, `DspNode`, `DspGraph`), parameter expressions, registries
 - `kernels/` — differentiable AR envelopes (Metal/C++/Torch), half-angle Cytomic SVF/biquad `freqz`, ADAA1/OS2x shapers, bounded parameter helpers
 - `spec/` — `SliderSpec`, `DspPluginSpec`, lazy plugin registry, JSFX header sync and auditing
 - `passes/` — LTI chain fusion, parallel envelope batching, PDC alignment, EEL2 memory allocation & lint
-- `ops/` — 38 dual-backend op handlers, waveshaper/gain/ratio sub-registries, and WOLA spectral rules
+- `ops/` — 51 dual-backend op handlers, waveshaper/gain/ratio sub-registries, and WOLA spectral rules
 - `backends/` — PyTorch module compiler and REAPER JSFX emitter
-- `plugins/` — 30 registered plugin graph definitions
+- `plugins/` — 60 registered plugin graph definitions
 - `_core_helpers/` — thin backward-compatibility re-export shims for `kernels/` and `spec/`
 
 <details>
-<summary><strong>Built-in Plugin Catalog (30 plugins across 7 domains)</strong></summary>
+<summary><strong>Built-in Plugin Catalog (60 plugins across 7 domains)</strong></summary>
 
-All 30 generated plugins live in [`jsfx/alchemist_gen/`](jsfx/alchemist_gen/). Latency values (`pdc`) are in samples at plugin initialization; `sc` denotes sidechain input.
+All 60 generated plugins live in [`jsfx/alchemist_gen/`](jsfx/alchemist_gen/). Latency values (`pdc`) are in samples at plugin initialization; `sc` denotes sidechain input.
 
-#### Dynamics (11)
+#### Saturation & Amps (22)
+| Plugin | Sliders | PDC | Sidechain |
+| --- | ---: | ---: | :---: |
+| `band_loudness_shaper` | 10 | 5 | — |
+| `bass_tube_amp` | 9 | 0 | — |
+| `blues_drive` | 3 | 4 | — |
+| `boutique_clean_amp` | 7 | 5 | — |
+| `brit_crunch_amp` | 7 | 4 | — |
+| `brit_lead_amp` | 7 | 5 | — |
+| `cab_sim` | 7 | 128 | — |
+| `classic_mark_clean` | 9 | 5 | — |
+| `clean_amp` | 8 | 4 | — |
+| `console_bus_sat` | 9 | 5 | — |
+| `diode_overdrive` | 3 | 4 | — |
+| `euro_lead_amp` | 9 | 5 | — |
+| `fuzz_drive` | 3 | 4 | — |
+| `hf_air_exciter` | 4 | 0 | — |
+| `hi_headroom_amp` | 7 | 4 | — |
+| `high_gain_amp` | 7 | 5 | — |
+| `modern_rhythm_amp` | 7 | 4 | — |
+| `modern_vintage_amp` | 7 | 4 | — |
+| `ms_tube_side_sculpt` | 10 | 5 | — |
+| `overdrive_lead_amp` | 7 | 5 | — |
+| `vintage_bass_amp` | 8 | 10 | — |
+| `wah_pedal` | 3 | 0 | — |
+
+#### Dynamics (13)
 | Plugin | Sliders | PDC | Sidechain |
 | --- | ---: | ---: | :---: |
 | `djent_lowend_lock` | 11 | 0 | — |
@@ -128,10 +155,28 @@ All 30 generated plugins live in [`jsfx/alchemist_gen/`](jsfx/alchemist_gen/). L
 | `rear_parallel_bus` | 8 | 0 | — |
 | `shell_authority_bus` | 12 | 0 | — |
 | `split_band_bass` | 8 | 0 | — |
+| `stomp_comp` | 4 | 0 | — |
+| `stomp_gate` | 4 | 0 | — |
 | `sub_lfo_stabilizer` | 13 | 0 | — |
 | `sub_pocket_sc` | 7 | 0 | `sc` |
 | `vca_glue_clip` | 10 | 4 | — |
 | `vocal_serial_deess` | 9 | 0 | — |
+
+#### Spatial & Modulation (12)
+| Plugin | Sliders | PDC | Sidechain |
+| --- | ---: | ---: | :---: |
+| `amp_tremolo` | 4 | 0 | — |
+| `analog_chorus` | 7 | 0 | — |
+| `analog_flanger` | 6 | 0 | — |
+| `ducked_stereo_delay` | 9 | 0 | `sc` |
+| `fdn_depth` | 8 | 0 | — |
+| `hall_reverb` | 5 | 0 | — |
+| `phaser_4stage` | 7 | 0 | — |
+| `pitch_harmonizer` | 11 | 0 | — |
+| `room_reverb` | 5 | 0 | — |
+| `stomp_delay` | 8 | 0 | — |
+| `tape_echo` | 11 | 0 | — |
+| `velvet_detune_stage` | 13 | 0 | — |
 
 #### Spectral (5)
 | Plugin | Sliders | PDC | Sidechain |
@@ -142,28 +187,14 @@ All 30 generated plugins live in [`jsfx/alchemist_gen/`](jsfx/alchemist_gen/). L
 | `sub_contour` | 10 | 9215 | — |
 | `tonal_fizz_suppressor` | 11 | 2047 | — |
 
-#### EQ / M-S (4)
+#### EQ / M-S (5)
 | Plugin | Sliders | PDC | Sidechain |
 | --- | ---: | ---: | :---: |
 | `banded_ms_stage` | 13 | 0 | — |
 | `dyn_lowmid_clarity` | 14 | 0 | — |
 | `elliptical_ms_eq` | 10 | 0 | — |
+| `graphic_eq_7` | 8 | 0 | — |
 | `spectral_tilt_microeq_v2` | 17 | 0 | — |
-
-#### Saturation (4)
-| Plugin | Sliders | PDC | Sidechain |
-| --- | ---: | ---: | :---: |
-| `band_loudness_shaper` | 10 | 5 | — |
-| `console_bus_sat` | 9 | 5 | — |
-| `hf_air_exciter` | 4 | 0 | — |
-| `ms_tube_side_sculpt` | 10 | 5 | — |
-
-#### Spatial (3)
-| Plugin | Sliders | PDC | Sidechain |
-| --- | ---: | ---: | :---: |
-| `ducked_stereo_delay` | 9 | 0 | `sc` |
-| `fdn_depth` | 8 | 0 | — |
-| `velvet_detune_stage` | 13 | 0 | — |
 
 #### Utility (2)
 | Plugin | Sliders | PDC | Sidechain |
@@ -181,7 +212,7 @@ All 30 generated plugins live in [`jsfx/alchemist_gen/`](jsfx/alchemist_gen/). L
 ## CLI
 
 ```bash
-dsp-graph list                               # List all 30 plugins by domain
+dsp-graph list                               # List all 60 plugins by domain
 dsp-graph list --verbose                     # Show slider counts, PDC, and sidechain flags
 dsp-graph inspect vca_glue_clip              # Graph nodes, PDC, LTI fusion & env batch stats
 dsp-graph audit                              # Verify specs, ops & EEL2 case-collision lint

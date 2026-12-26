@@ -185,6 +185,26 @@ function bq_set_ap(fc, sr) local(sr_s, w0, cw, sw, alpha, a0) (
   this.a1 = this.b1;
   this.a2 = this.b0;
 );
+function bq_set_analog(bs2, bs1, bs0, as2, as1, as0, sr) local(k, k2, a0, eps) (
+  k = 2.0 * max(sr, 8000.0);
+  eps = 10.0 ^ (-24);
+  (abs(as2) < eps && abs(bs2) < eps) ? (
+    a0 = as1 * k + as0;
+    this.b0 = (bs1 * k + bs0) / a0;
+    this.b1 = (bs0 - bs1 * k) / a0;
+    this.b2 = 0.0;
+    this.a1 = (as0 - as1 * k) / a0;
+    this.a2 = 0.0;
+  ) : (
+    k2 = k * k;
+    a0 = as2 * k2 + as1 * k + as0;
+    this.b0 = (bs2 * k2 + bs1 * k + bs0) / a0;
+    this.b1 = 2.0 * (bs0 - bs2 * k2) / a0;
+    this.b2 = (bs2 * k2 - bs1 * k + bs0) / a0;
+    this.a1 = 2.0 * (as0 - as2 * k2) / a0;
+    this.a2 = (as2 * k2 - as1 * k + as0) / a0;
+  );
+);
 function bq_proc(x) local(y) (
   y = this.b0 * x + this.z1;
   this.z1 = this.b1 * x - this.a1 * y + this.z2;
@@ -318,6 +338,24 @@ function adaa1_even(x) local(dx, y) (
   this.xp = x;
   y;
 );
+function shockley_diode(u, k, nvt, inv_nvt) local(au, v, lim, arg, ep, em, sh, ch, fval, df, step) (
+  au = abs(u);
+  v = min(au, nvt * log(max(1.0, 2.0 * au / k)));
+  u < 0.0 ? (v = -v;);
+  lim = 2.0 * nvt;
+  loop(6,
+    arg = max(-25.0, min(25.0, v * inv_nvt));
+    ep = exp(arg);
+    em = 1.0 / ep;
+    sh = 0.5 * (ep - em);
+    ch = 0.5 * (ep + em);
+    fval = v + k * sh - u;
+    df = 1.0 + (k * inv_nvt) * ch;
+    step = max(-lim, min(lim, fval / df));
+    v -= step;
+  );
+  v;
+);
 function soft_knee_clip(x, ceil_v, knee_v) local(ax, head, sgn) (
   ax = abs(x);
   ax <= knee_v ? x : (
@@ -432,18 +470,6 @@ function bq_set_hp_q(fc, q, sr) local(sr_s, w0, cw, sw, alpha, a0) (
   a0 = 1.0 + alpha;
   this.b0 = (0.5 * (1.0 + cw)) / a0;
   this.b1 = -(1.0 + cw) / a0;
-  this.b2 = this.b0;
-  this.a1 = (-2.0 * cw) / a0;
-  this.a2 = (1.0 - alpha) / a0;
-);
-function bq_set_lp_q(fc, q, sr) local(sr_s, w0, cw, sw, alpha, a0) (
-  sr_s = max(sr, 8000.0);
-  w0 = 2.0 * $pi * max(20.0, min(fc, 0.45 * sr_s)) / sr_s;
-  cw = cos(w0); sw = sin(w0);
-  alpha = sw / (2.0 * max(q, 0.1));
-  a0 = 1.0 + alpha;
-  this.b0 = (0.5 * (1.0 - cw)) / a0;
-  this.b1 = (1.0 - cw) / a0;
   this.b2 = this.b0;
   this.a1 = (-2.0 * cw) / a0;
   this.a2 = (1.0 - alpha) / a0;
@@ -672,4 +698,408 @@ function wola_fill_hann_weights(buf, n) local(k, w, w_sum) (
     k += 1;
   );
 );
+
+// =============================================================================
+// Wave-4 Modular Analog, Modulation, Tube, Tone-Stack & Dynamics Helpers
+// =============================================================================
+
+// LFO waveform evaluators (phase `ph` in cycles, output in [0, 1])
+function lfo_sin(ph) (
+  0.5 + 0.5 * sin(2.0 * $pi * ph);
+);
+function lfo_tri(ph, duty, inv_duty, inv_1mduty) local(c) (
+  c = ph + 0.25;
+  c -= floor(c);
+  c < duty ? (c * inv_duty) : ((1.0 - c) * inv_1mduty);
+);
+function lfo_soft_sq(ph, inv_tanh45) local(s, e) (
+  s = sin(2.0 * $pi * ph);
+  e = exp(-9.0 * s);
+  0.5 + 0.5 * ((1.0 - e) / (1.0 + e)) * inv_tanh45;
+);
+
+// Fractional linear ring-buffer read
+function ring_read_lin(buf, pos, mask, ds) local(d0, df, r0, r1) (
+  d0 = floor(ds);
+  df = ds - d0;
+  r0 = (pos - d0) & mask;
+  r1 = (pos - d0 - 1) & mask;
+  buf[r0] * (1.0 - df) + buf[r1] * df;
+);
+
+// Fused modulated-delay sample step (linear ring read + bilinear LP/HP + feedback write)
+function mod_dly_bi_clr() ( this.lx = 0.0; this.ly = 0.0; this.hx = 0.0; this.hy = 0.0; );
+function mod_dly_bi_set(fb, blp, alp, bhp, ahp, has_hp) (
+  this.fb = fb; this.blp = blp; this.alp = alp;
+  this.bhp = bhp; this.ahp = ahp; this.has_hp = has_hp;
+);
+function mod_dly_bi_step(buf, pos, mask, xin, ds) local(d0, df, r0, r1, rw, lp, hy) (
+  d0 = floor(ds);
+  df = ds - d0;
+  r0 = (pos - d0) & mask;
+  r1 = (pos - d0 - 1) & mask;
+  rw = buf[r0] * (1.0 - df) + buf[r1] * df;
+  lp = this.blp * (rw + this.lx) + this.alp * this.ly;
+  this.lx = rw;
+  this.ly = lp;
+  this.has_hp ? (
+    hy = this.bhp * (lp - this.hx) + this.ahp * this.hy;
+    this.hx = lp;
+    this.hy = hy;
+  ) : (
+    hy = lp;
+  );
+  buf[pos] = xin + this.fb * hy;
+  hy;
+);
+
+// 1-pole bilinear HPF and 1st-order allpass stages
+function hp1_bi_clr() ( this.x1 = 0.0; this.y1 = 0.0; );
+function hp1_bi_proc(x, b, a) local(y) (
+  y = b * (x - this.x1) + a * this.y1;
+  this.x1 = x;
+  this.y1 = y;
+  y;
+);
+function ap1_bi_clr() ( this.x1 = 0.0; this.y1 = 0.0; );
+function ap1_bi_proc(x, a) local(y) (
+  y = a * x - this.x1 + a * this.y1;
+  this.x1 = x;
+  this.y1 = y;
+  y;
+);
+function ap1_df2_clr() ( this.s = 0.0; );
+function ap1_df2_proc(x, a) local(y) (
+  y = -a * x + this.s;
+  this.s = x + a * y;
+  y;
+);
+
+// Resonant 2-stage allpass feedback biquad H_12(s) (DF-II transposed)
+function res_ap2_clr() ( this.z1 = 0.0; this.z2 = 0.0; );
+function res_ap2_proc(x, cb, bs2, bs1, as2, as1, as0) local(c2, ia0, b0, b1, b2, a1, a2, y) (
+  c2 = cb * cb;
+  ia0 = 1.0 / (as2 * c2 + as1 * cb + as0);
+  b0 = (bs2 * c2 + bs1 * cb + 1.0) * ia0;
+  b1 = (2.0 * (1.0 - bs2 * c2)) * ia0;
+  b2 = (bs2 * c2 - bs1 * cb + 1.0) * ia0;
+  a1 = (2.0 * (as0 - as2 * c2)) * ia0;
+  a2 = (as2 * c2 - as1 * cb + as0) * ia0;
+  y = b0 * x + this.z1;
+  this.z1 = b1 * x - a1 * y + this.z2;
+  this.z2 = b2 * x - a2 * y;
+  y;
+);
+
+// 3rd-order passive FMV RC tone stack (bilinear DF-II transposed)
+function fmv_clr() (
+  this.z1 = 0.0;
+  this.z2 = 0.0;
+  this.z3 = 0.0;
+);
+function fmv_set(bp, mp, tp, r1_in, r2_in, r3_in, r4_in, c1_in, c2_in, c3_in, sr)
+  local(r1, r2, r3, r4, c1, c2, c3, rb, rm, c12, c13, c23, c123, rbm, r14,
+        b1, b2, b3, a1, a2, a3, k, k2, k3, bk3, bk2, bk1, ak3, ak2, ak1, ia0) (
+  bp = max(0.0001, min(1.0, bp));
+  mp = max(0.0001, min(1.0, mp));
+  tp = max(0.0, min(1.0, tp));
+  r1 = r1_in * 0.001; r2 = r2_in * 0.001; r3 = r3_in * 0.001; r4 = r4_in * 0.001;
+  c1 = c1_in * 1000.0; c2 = c2_in * 1000.0; c3 = c3_in * 1000.0;
+  rb = bp * r2; rm = mp * r3;
+  c12 = c1 * c2; c13 = c1 * c3; c23 = c2 * c3; c123 = c12 * c3;
+  rbm = rb + rm; r14 = r1 + r4;
+  b1 = tp * c1 * r1 + (c1 + c2) * rbm + c3 * rm;
+  b2 = tp * (c12 + c13) * r1 * r4 + c12 * r14 * rbm + c13 * (r1 * rm + r4 * rbm + rb * rm) + c23 * rb * rm;
+  b3 = c123 * (tp * r1 * r4 * rb + r14 * rb * rm);
+  a1 = c1 * (r1 + rbm) + c2 * (r4 + rbm) + c3 * (r4 + rm);
+  a2 = c12 * (r1 * r4 + r14 * rbm) + c13 * (r1 * r4 + r1 * rm + r4 * rbm + rb * rm) + c23 * (r4 * rb + rb * rm);
+  a3 = c123 * (r1 * r4 * rb + r14 * rb * rm);
+  k = 2.0 * max(sr, 8000.0); k2 = k * k; k3 = k2 * k;
+  bk3 = b3 * k3; bk2 = b2 * k2; bk1 = b1 * k;
+  ak3 = a3 * k3; ak2 = a2 * k2; ak1 = a1 * k;
+  ia0 = 1.0 / max(ak3 + ak2 + ak1 + 1.0, 10.0 ^ (-18));
+  this.b0 = (bk3 + bk2 + bk1) * ia0;
+  this.b1 = (-3.0 * bk3 - bk2 + bk1) * ia0;
+  this.b2 = (3.0 * bk3 - bk2 - bk1) * ia0;
+  this.b3 = (-bk3 + bk2 - bk1) * ia0;
+  this.a1 = (-3.0 * ak3 - ak2 + ak1 + 3.0) * ia0;
+  this.a2 = (3.0 * ak3 - ak2 - ak1 + 3.0) * ia0;
+  this.a3 = (-ak3 + ak2 - ak1 + 1.0) * ia0;
+);
+function fmv_proc(x) local(y) (
+  y = this.b0 * x + this.z1;
+  this.z1 = this.b1 * x - this.a1 * y + this.z2;
+  this.z2 = this.b2 * x - this.a2 * y + this.z3;
+  this.z3 = this.b3 * x - this.a3 * y;
+  y;
+);
+
+// C1 quadratic soft-knee symmetric clipper (general knee ratio or fixed 0.5 knee)
+function quad_knee_clip_r(x, cl, kn, sat, inv4h) local(ax, dd, mg) (
+  ax = abs(x);
+  dd = max(sat - ax, 0.0);
+  mg = ax <= kn ? ax : (ax >= sat ? cl : (cl - dd * dd * inv4h));
+  x < 0.0 ? -mg : mg;
+);
+function quad_knee_clip(x, cl, icl) local(u, au, d) (
+  u = x * icl;
+  au = abs(u);
+  au <= 0.5 ? x : (
+    au >= 1.5 ? (u >= 0.0 ? cl : -cl) : (
+      d = 1.5 - au;
+      (u >= 0.0 ? 1.0 : -1.0) * (1.0 - 0.5 * d * d) * cl;
+    );
+  );
+);
+
+// Feedback B+ power-amp supply sag + C1 quadratic soft-knee output clipper
+function psag_clr() ( this.env = 0.0; );
+function psag_proc(x, pre_g, sag_k, att_c, rel_c, post_g, cl, icl) local(ys, ays) (
+  ys = x * pre_g * exp(-sag_k * this.env * this.env * this.env);
+  ays = abs(ys);
+  ays >= this.env ? (this.env += (ays - this.env) * att_c;) : (this.env *= rel_c;);
+  this.env < 0.00001 ? this.env = 0.0;
+  quad_knee_clip(ys * post_g, cl, icl);
+);
+
+// Dynamic grid-bias vacuum-tube triode stage with AC coupling HPF
+function dbt_clr() ( this.vb = 0.0; this.dcx = 0.0; this.dcy = 0.0; );
+function dbt_set(drv, bi, kp, kn, gthr, chg_ms, rel_ms, hp_hz, osc, sr)
+  local(k0, z0, e0, rel_s, w_hp) (
+  this.drv = max(0.000001, drv);
+  this.bi = bi;
+  this.kp = max(0.0001, kp);
+  this.kn = max(0.0001, kn);
+  k0 = (bi >= 0.0) ? this.kp : this.kn;
+  z0 = max(-18.0, min(18.0, k0 * bi));
+  e0 = exp(2.0 * z0);
+  this.phi0 = (e0 - 1.0) / ((e0 + 1.0) * k0);
+  this.gthr = max(0.0, gthr);
+  this.achg = (chg_ms > 0.000001) ? min(0.5, 1.0 / (chg_ms * 0.001 * sr)) : 0.0;
+  rel_s = max(0.1, rel_ms);
+  this.arel = exp(-4.605170185988091 / (rel_s * 0.001 * sr));
+  w_hp = 6.283185307179586 * hp_hz;
+  this.dcp = (hp_hz > 0.0001) ? max(0.0, (2.0 * sr - w_hp) / (2.0 * sr + w_hp)) : 0.0;
+  this.dcg = (this.dcp > 0.0) ? (0.5 * (1.0 + this.dcp)) : 1.0;
+  this.osc = osc;
+);
+function dbt_proc(x) local(v, ex, w, k, z, e, yt, y) (
+  v = x * this.drv - this.vb;
+  ex = (v > this.gthr) ? (v - this.gthr) : 0.0;
+  w = v + this.bi;
+  k = (w >= 0.0) ? this.kp : this.kn;
+  z = max(-18.0, min(18.0, k * w));
+  e = exp(2.0 * z);
+  yt = this.osc * ((e - 1.0) / ((e + 1.0) * k) - this.phi0);
+  this.vb = this.arel * (this.vb + this.achg * ex);
+  abs(this.vb) < 0.000000000001 ? this.vb = 0.0;
+  this.dcp > 0.0 ? (
+    y = this.dcg * (yt - this.dcx) + this.dcp * this.dcy;
+    this.dcx = yt;
+    this.dcy = y;
+  ) : (
+    y = yt;
+  );
+  y;
+);
+
+// Stereo-linked feedback linear-gain VCA with 1-pole bilinear LPF gain smoothing
+function fbvca_clr() ( this.g = 1.0; this.gpx = 1.0; this.gpy = 1.0; );
+function fbvca_set(pg, att_ms, rel_ms, thr, lpf_hz, sr) local(w, inv) (
+  this.pg = max(0.000001, pg);
+  this.att = pow(10.0, -2.0 / (max(0.1, att_ms) * 0.001 * sr));
+  this.rel = pow(10.0, -2.0 / (max(1.0, rel_ms) * 0.001 * sr));
+  this.thr = thr;
+  w = 6.283185307179586 * lpf_hz;
+  inv = 1.0 / (2.0 * sr + w);
+  this.b0 = w * inv;
+  this.a1 = (2.0 * sr - w) * inv;
+);
+function fbvca_update(det_abs) local(gr) (
+  gr = (det_abs <= this.thr) ? (this.g * this.rel + (1.0 - this.rel)) : (this.g * this.att);
+  this.g = this.b0 * (gr + this.gpx) + this.a1 * this.gpy;
+  this.gpx = gr;
+  this.gpy = this.g;
+);
+
+// Optocoupler LDR tremolo voltage-divider step (block-rate)
+function opto_ldr_clr(r_dark) (
+  this.r = r_dark;
+  this.x = 1.0;
+  this.y = 1.0;
+  this.g = 1.0;
+  this.dg = 0.0;
+);
+function opto_ldr_step(lfo_v, wf, r_tap, r_rem, r_on, r_load, makeup, slew, b_lp, a_lp, blk)
+  local(rect, r_tgt, r_eff, g_raw, g_prev) (
+  rect = wf < 0.25 ? max(0.0, lfo_v - 0.45) : (wf < 0.75 ? max(0.0, lfo_v) : max(0.0, 0.25 * (lfo_v + 1.0)));
+  r_tgt = r_on / (rect + 0.0001) + r_on;
+  this.r = min(r_tgt, this.r + slew);
+  r_eff = r_rem + (r_tap * this.r) / (r_tap + this.r + 0.000000001);
+  g_raw = makeup * r_eff / (r_eff + r_load);
+  g_prev = this.y;
+  this.y = b_lp * (g_raw + this.x) + a_lp * this.y;
+  this.x = g_raw;
+  this.g = g_prev;
+  this.dg = (this.y - g_prev) / blk;
+);
+
+// Dual-tap Hann-windowed pitch-shift readers & diatonic AMDF pitch tracker
+function ps_init_diatonic_tables(tb) (
+  tb[0]=0; tb[1]=2; tb[2]=4; tb[3]=5; tb[4]=7; tb[5]=9; tb[6]=11;
+  tb[8]=0; tb[9]=2; tb[10]=3; tb[11]=5; tb[12]=7; tb[13]=8; tb[14]=10;
+  tb[16]=0; tb[17]=0; tb[18]=1; tb[19]=1; tb[20]=2; tb[21]=3;
+  tb[22]=3; tb[23]=4; tb[24]=4; tb[25]=5; tb[26]=5; tb[27]=6;
+  tb[32]=0; tb[33]=0; tb[34]=1; tb[35]=2; tb[36]=2; tb[37]=3;
+  tb[38]=3; tb[39]=4; tb[40]=5; tb[41]=5; tb[42]=6; tb[43]=6;
+);
+function ps_diatonic_dphi(tb, sm, ds, win_s) local(tbo, oo, dm, st) (
+  tbo = (sm == 1 ? 0 : 8);
+  oo = floor(ds / 7);
+  dm = ds - oo * 7;
+  st = tb[tbo + dm] + 12 * oo;
+  (1.0 - pow(2.0, st / 12.0)) / win_s;
+);
+function ps_amdf_dphi(bl, br, wp, ring_sz, mask, tb, sm, sr_root, ds, win_s, sr_s, cur_dphi)
+  local(en, k, ii, mv, blag, bd, lg, df, i1, i2, dv, f0, mn, pc, tbo, pmo, dg, td, oo, dm, st) (
+  en = 0.0; k = 0;
+  loop(128,
+    ii = (wp - k + ring_sz) & mask;
+    mv = 0.5 * (bl[ii] + br[ii]);
+    en += mv * mv;
+    k += 2;
+  );
+  en > 0.000001 ? (
+    blag = 0; bd = 1000000000.0; lg = 48;
+    loop(350,
+      df = 0.0; k = 0;
+      loop(128,
+        i1 = (wp - k + ring_sz) & mask;
+        i2 = (wp - k - lg + ring_sz) & mask;
+        dv = 0.5 * ((bl[i1] + br[i1]) - (bl[i2] + br[i2]));
+        df += dv * dv;
+        k += 2;
+      );
+      df < bd ? (bd = df; blag = lg;);
+      lg += 2;
+    );
+    blag > 0 && bd < 0.35 * en ? (
+      f0 = sr_s / blag;
+      mn = floor(69.0 + 12.0 * log(f0 / 440.0) / 0.6931471805599453 + 0.5);
+      pc = (mn - sr_root) % 12;
+      pc < 0 ? pc += 12;
+      tbo = (sm == 1 ? 0 : 8);
+      pmo = (sm == 1 ? 16 : 32);
+      dg = tb[pmo + pc];
+      td = dg + ds;
+      oo = floor(td / 7);
+      dm = td - oo * 7;
+      st = tb[tbo + dm] + 12 * oo - tb[tbo + dg];
+      cur_dphi = (1.0 - pow(2.0, st / 12.0)) / win_s;
+    );
+  );
+  cur_dphi;
+);
+
+// Physical Koren 12AX7 common-cathode triode stage with 513-point load-line LUT
+function koren_ip(vgk, vpk, mu, ex, kg1, kp, kvb) local(u, sp, e1) (
+  vpk <= 0.0 ? 0.0 : (
+    u = kp * (1.0 / mu + vgk / sqrt(kvb + vpk * vpk));
+    sp = u > 30.0 ? u : (u > -30.0 ? log(1.0 + exp(u)) : 0.0);
+    e1 = (vpk / kp) * sp;
+    e1 > 0.0 ? (2.0 * pow(e1, ex) / kg1) : 0.0;
+  );
+);
+function triode_build_lut(lut, rp, rk, vb, mu, ex, kg1, kp, kvb, byp, inv)
+  local(lo, hi, mid, f, ip0, vk0, sgn, i, vg, vpk, vgk_e, u0, i0, fr0, lut0) (
+  lo = 0.0; hi = vb / max(rp + rk, 1.0);
+  loop(48,
+    mid = 0.5 * (lo + hi);
+    f = mid - koren_ip(-mid * rk, vb - mid * (rp + rk), mu, ex, kg1, kp, kvb);
+    f > 0.0 ? (hi = mid;) : (lo = mid;);
+  );
+  ip0 = 0.5 * (lo + hi);
+  vk0 = ip0 * rk;
+  sgn = inv >= 0.5 ? -1.0 : 1.0;
+  i = 0;
+  loop(513,
+    vg = -16.0 + i * (20.0 / 512.0);
+    lo = 0.0;
+    hi = byp >= 0.5 ? ((vb - vk0) / max(rp, 1.0)) : (vb / max(rp + rk, 1.0));
+    loop(40,
+      mid = 0.5 * (lo + hi);
+      byp >= 0.5 ? (
+        vpk = vb - vk0 - mid * rp;
+        vgk_e = vg;
+      ) : (
+        vpk = vb - mid * (rp + rk);
+        vgk_e = vg - (mid - ip0) * rk;
+      );
+      f = mid - koren_ip(vgk_e, vpk, mu, ex, kg1, kp, kvb);
+      f > 0.0 ? (hi = mid;) : (lo = mid;);
+    );
+    lut[i] = sgn * rp * (0.5 * (lo + hi) - ip0);
+    i += 1;
+  );
+  u0 = max(0.0, min(512.0, (-vk0 + 16.0) * (512.0 / 20.0)));
+  i0 = min(511, floor(u0));
+  fr0 = u0 - i0;
+  lut0 = lut[i0] + fr0 * (lut[i0 + 1] - lut[i0]);
+  i = 0;
+  loop(513, lut[i] -= lut0; i += 1;);
+  vk0;
+);
+function triode_clr() (
+  this.vb = 0.0;
+  this.dcx = 0.0;
+  this.dcy = 0.0;
+);
+function triode_set(vk0, in_sc, out_sc, r_stop, r_grid, c_cpl, r_gon, dc_hp_hz, sr) local(sr_s, wc) (
+  sr_s = max(sr, 8000.0);
+  this.vk0 = vk0;
+  this.in_sc = in_sc;
+  this.out_sc = out_sc;
+  this.gdiv = r_gon / max(r_stop + r_gon, 1.0);
+  c_cpl > 0.0 && r_grid > 0.0 ? (
+    this.achg = 1.0 - exp(-1.0 / (sr_s * max(r_stop + r_gon, 1.0) * c_cpl));
+    this.arel = exp(-1.0 / (sr_s * r_grid * c_cpl));
+  ) : (
+    this.achg = 0.0;
+    this.arel = 0.0;
+  );
+  dc_hp_hz > 0.0001 ? (
+    wc = 2.0 * $pi * dc_hp_hz;
+    this.dcp = max(0.0, (2.0 * sr_s - wc) / (2.0 * sr_s + wc));
+    this.dcg = 0.5 * (1.0 + this.dcp);
+  ) : (
+    this.dcp = 0.0;
+    this.dcg = 1.0;
+  );
+);
+function triode_proc(x, lut) local(v, vgk, vgk_e, u, idx, fr, dvp, yt, yo) (
+  v = x * this.in_sc - this.vb;
+  vgk = v - this.vk0;
+  vgk > 0.0 ? (
+    vgk_e = vgk * this.gdiv;
+    this.vb = this.arel * (this.vb + this.achg * vgk);
+  ) : (
+    vgk_e = vgk;
+    this.vb = this.arel * this.vb;
+  );
+  abs(this.vb) < 0.000000000001 ? this.vb = 0.0;
+  u = max(0.0, min(512.0, (vgk_e + 16.0) * (512.0 / 20.0)));
+  idx = min(511, floor(u));
+  fr = u - idx;
+  dvp = lut[idx] + fr * (lut[idx + 1] - lut[idx]);
+  yt = dvp * this.out_sc;
+  this.dcp > 0.0 ? (
+    yo = this.dcg * (yt - this.dcx) + this.dcp * this.dcy;
+    this.dcx = yt;
+    this.dcy = yo;
+  ) : (
+    yo = yt;
+  );
+  yo;
+);
+
 
