@@ -1,6 +1,6 @@
 """Dual-backend `OpHandler` modules and `*BuilderMixin` exports.
 
-Importing this package registers all 51 `DspNode` ops and all sub-registries
+Importing this package registers all 52 `DspNode` ops and all sub-registries
 (`GAIN_CURVES`, `RATIO_CURVES`, `SHAPER_REGISTRY`, `SPECTRAL_RULES`) in
 deterministic dependency order.
 """
@@ -17,6 +17,7 @@ from dsp_graph.ops import (
     filters_dyn,
     filters_lti,
     fir_conv,
+    fir_morph,
     gain_curves,
     gain_curves_dyn,
     gain_curves_limiter,
@@ -55,6 +56,7 @@ from dsp_graph.ops.feedback_vca import FeedbackVcaBuilderMixin
 from dsp_graph.ops.filters_dyn import FilterDynBuilderMixin
 from dsp_graph.ops.filters_lti import FilterLtiBuilderMixin
 from dsp_graph.ops.fir_conv import FirConvBuilderMixin
+from dsp_graph.ops.fir_morph import MorphFirConvBuilderMixin
 from dsp_graph.ops.gain_curves import (
     GainCurveBuilderMixin,
     register_gain_curve,
@@ -104,6 +106,7 @@ __all__ = [
     "LfoBuilderMixin",
     "LimiterOpsBuilderMixin",
     "ModDelayBuilderMixin",
+    "MorphFirConvBuilderMixin",
     "OpContext",
     "OversampleBuilderMixin",
     "PhaserBuilderMixin",
@@ -130,6 +133,7 @@ __all__ = [
     "filters_dyn",
     "filters_lti",
     "fir_conv",
+    "fir_morph",
     "gain_curves",
     "gain_curves_dyn",
     "gain_curves_limiter",

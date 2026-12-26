@@ -47,11 +47,11 @@ is_bypass ? (
   spl0 = spl0; spl1 = spl1;
 ) : (
     in_l = spl0; in_r = spl1;
+    fd_dly_l[fd_dly_i] = in_l; fd_dly_r[fd_dly_i] = in_r;
     dly_r0l = (fd_dly_i - dly_d0l) & 2047; dly_r1l = (fd_dly_i - dly_d0l - 1) & 2047;
     dly_r0r = (fd_dly_i - dly_d0r) & 2047; dly_r1r = (fd_dly_i - dly_d0r - 1) & 2047;
     fdo_dly_l = fd_dly_l[dly_r0l] * (1.0 - dly_dfl) + fd_dly_l[dly_r1l] * dly_dfl;
     fdo_dly_r = fd_dly_r[dly_r0r] * (1.0 - dly_dfr) + fd_dly_r[dly_r1r] * dly_dfr;
-    fd_dly_l[fd_dly_i] = in_l + 0.0 * fdo_dly_l; fd_dly_r[fd_dly_i] = in_r + 0.0 * fdo_dly_r;
     fd_dly_i = (fd_dly_i + 1) & 2047;
     g_trim_l = fdo_dly_l * d_g_l; g_trim_r = fdo_dly_r * d_g_r;
   spl0 = g_trim_l; spl1 = g_trim_r;

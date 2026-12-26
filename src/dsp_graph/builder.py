@@ -15,6 +15,7 @@ from dsp_graph.ops import (
     LfoBuilderMixin,
     LimiterOpsBuilderMixin,
     ModDelayBuilderMixin,
+    MorphFirConvBuilderMixin,
     OversampleBuilderMixin,
     PhaserBuilderMixin,
     PitchShiftBuilderMixin,
@@ -36,6 +37,7 @@ class GraphBuilder(
     RoutingBuilderMixin,
     FilterLtiBuilderMixin,
     FirConvBuilderMixin,
+    MorphFirConvBuilderMixin,
     FeedbackDelayBuilderMixin,
     FilterDynBuilderMixin,
     EnvelopeBuilderMixin,
@@ -58,7 +60,7 @@ class GraphBuilder(
     SpectralBuilderMixin,
     ToneStackBuilderMixin,
 ):
-    """Full dual-backend DSP DAG builder supporting all 51 registered primitives."""
+    """Full dual-backend DSP DAG builder supporting all 52 registered primitives."""
 
 
 __all__ = ["GraphBuilder"]

@@ -1,4 +1,4 @@
-"""Domain-organized Alchemist 2.0 plugin catalog (59 / 59 plugins)."""
+"""Domain-organized Alchemist 2.0 plugin catalog (61 / 61 plugins)."""
 
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ from dsp_graph.plugins import (
     amp_boutique,
     amp_british,
     amp_heads,
+    cab_dual_mic,
     dynamics_bus,
     dynamics_lowend,
     dynamics_surgical,
@@ -40,6 +41,7 @@ _PLUGIN_MODULES = (
     amp_british,
     amp_bass,
     amp_boutique,
+    cab_dual_mic,
     modulation,
     stomp_drive,
     spatial,
@@ -49,7 +51,7 @@ _PLUGIN_MODULES = (
 
 
 def load_all_plugins() -> tuple[str, ...]:
-    """Ensure all 15 domain plugin modules are imported and return sorted plugin names."""
+    """Ensure all 17 domain plugin modules are imported and return sorted plugin names."""
     _ = _PLUGIN_MODULES
     return list_plugins()
 

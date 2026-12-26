@@ -58,6 +58,10 @@ def _mono_fastpath_prefix_len(graph: DspGraph) -> int:
             ok = ad.get("taps_r") is None and node.inputs[0].channels == "stereo"
             if ok:
                 heavy += 1
+        elif op == "MorphFirConv":
+            ok = node.inputs[0].channels == "stereo"
+            if ok:
+                heavy += 1
         elif op == "EnvFollower":
             ok = (
                 len(node.outputs) == 1

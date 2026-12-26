@@ -223,14 +223,27 @@ class FracDelayOp(BaseOpHandler):
                 f"  {nid}_d0r = floor({nid}_dsr); {nid}_dfr = {nid}_dsr - {nid}_d0r;",
             ]
         )
-        ctx.sample_lines.extend(
-            [
-                f"  {nid}_r0l = ({rn}_i - {nid}_d0l) & {rmask}; {nid}_r1l = ({rn}_i - {nid}_d0l - 1) & {rmask};",
-                f"  {nid}_r0r = ({rn}_i - {nid}_d0r) & {rmask}; {nid}_r1r = ({rn}_i - {nid}_d0r - 1) & {rmask};",
-                f"  {ol} = {rn}_l[{nid}_r0l] * (1.0 - {nid}_dfl) + {rn}_l[{nid}_r1l] * {nid}_dfl;",
-                f"  {or_} = {rn}_r[{nid}_r0r] * (1.0 - {nid}_dfr) + {rn}_r[{nid}_r1r] * {nid}_dfr;",
-                f"  {rn}_l[{rn}_i] = {il} + {fb_e} * {ol}; {rn}_r[{rn}_i] = {ir} + {fb_e} * {or_};",
-                f"  {rn}_i = ({rn}_i + 1) & {rmask};",
-            ]
-        )
+        fb_is_zero = is_static_val(ad["fb"]) and float(ad["fb"].args[0]) == 0.0
+        if fb_is_zero:
+            ctx.sample_lines.extend(
+                [
+                    f"  {rn}_l[{rn}_i] = {il}; {rn}_r[{rn}_i] = {ir};",
+                    f"  {nid}_r0l = ({rn}_i - {nid}_d0l) & {rmask}; {nid}_r1l = ({rn}_i - {nid}_d0l - 1) & {rmask};",
+                    f"  {nid}_r0r = ({rn}_i - {nid}_d0r) & {rmask}; {nid}_r1r = ({rn}_i - {nid}_d0r - 1) & {rmask};",
+                    f"  {ol} = {rn}_l[{nid}_r0l] * (1.0 - {nid}_dfl) + {rn}_l[{nid}_r1l] * {nid}_dfl;",
+                    f"  {or_} = {rn}_r[{nid}_r0r] * (1.0 - {nid}_dfr) + {rn}_r[{nid}_r1r] * {nid}_dfr;",
+                    f"  {rn}_i = ({rn}_i + 1) & {rmask};",
+                ]
+            )
+        else:
+            ctx.sample_lines.extend(
+                [
+                    f"  {nid}_r0l = ({rn}_i - {nid}_d0l) & {rmask}; {nid}_r1l = ({rn}_i - {nid}_d0l - 1) & {rmask};",
+                    f"  {nid}_r0r = ({rn}_i - {nid}_d0r) & {rmask}; {nid}_r1r = ({rn}_i - {nid}_d0r - 1) & {rmask};",
+                    f"  {ol} = {rn}_l[{nid}_r0l] * (1.0 - {nid}_dfl) + {rn}_l[{nid}_r1l] * {nid}_dfl;",
+                    f"  {or_} = {rn}_r[{nid}_r0r] * (1.0 - {nid}_dfr) + {rn}_r[{nid}_r1r] * {nid}_dfr;",
+                    f"  {rn}_l[{rn}_i] = {il} + {fb_e} * {ol}; {rn}_r[{rn}_i] = {ir} + {fb_e} * {or_};",
+                    f"  {rn}_i = ({rn}_i + 1) & {rmask};",
+                ]
+            )
         ctx.set_vars(node, (ol, or_))

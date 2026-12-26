@@ -142,7 +142,7 @@ def _recompute_pdc(
             nd_pdc = base_pdc + add
         elif n.op == "DelaySamples":
             nd_pdc = base_pdc + int(ad.get("n_samples", 0))
-        elif n.op == "FirConv":
+        elif n.op in ("FirConv", "MorphFirConv"):
             nd_pdc = base_pdc + int(ad.get("block_size", 128))
         elif n.op == "AntiAlias" and ad.get("policy") == "os2x":
             nd_pdc = base_pdc + 4

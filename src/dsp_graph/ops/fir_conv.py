@@ -72,6 +72,64 @@ def _emit_ir_init_lines(
     return lines
 
 
+def emit_upola_dual_mono_sample_lines(
+    nid: str,
+    xl: str,
+    xr: str,
+    b_size: int,
+    n_fft: int,
+    n_parts: int,
+    stride: int,
+    h_base: int,
+    fdl_base: int,
+    acc_base: int,
+    tmp_base: int,
+    in_base: int,
+    out_base: int,
+    ov_base: int,
+    ol: str,
+    or_: str,
+) -> list[str]:
+    """Emit dual-mono complex-packed UPOLA `@sample` lines using pre-FFT'd partitions at `h_base`."""
+    n_q = stride // 4
+    return [
+        f"  {ol} = 0[{out_base} + 2 * {nid}_pos]; {or_} = 0[{out_base} + 2 * {nid}_pos + 1];",
+        f"  0[{in_base} + 2 * {nid}_pos] = {xl}; 0[{in_base} + 2 * {nid}_pos + 1] = {xr};",
+        f"  {nid}_pos += 1;",
+        f"  {nid}_pos >= {b_size} ? (",
+        f"    {nid}_cur = {fdl_base} + {nid}_fdl * {stride};",
+        f"    memcpy({nid}_cur, {in_base}, {2 * b_size});",
+        f"    memset({nid}_cur + {2 * b_size}, 0.0, {2 * b_size});",
+        f"    fft({nid}_cur, {n_fft});",
+        f"    memset({acc_base}, 0.0, {stride});",
+        f"    {nid}_p = 0;",
+        f"    loop({n_parts},",
+        f"      {nid}_si = {nid}_fdl - {nid}_p; {nid}_si < 0 ? {nid}_si += {n_parts};",
+        f"      {nid}_xp = {fdl_base} + {nid}_si * {stride};",
+        f"      {nid}_hp = {h_base} + {nid}_p * {stride};",
+        f"      memcpy({tmp_base}, {nid}_xp, {stride});",
+        f"      convolve_c({tmp_base}, {nid}_hp, {n_fft});",
+        f"      {nid}_ap = {acc_base}; {nid}_tp = {tmp_base};",
+        f"      loop({n_q},",
+        f"        {nid}_ap[0] += {nid}_tp[0]; {nid}_ap[1] += {nid}_tp[1];",
+        f"        {nid}_ap[2] += {nid}_tp[2]; {nid}_ap[3] += {nid}_tp[3];",
+        f"        {nid}_ap += 4; {nid}_tp += 4;",
+        "      );",
+        f"      {nid}_p += 1;",
+        "    );",
+        f"    ifft({acc_base}, {n_fft});",
+        f"    {nid}_k = 0;",
+        f"    loop({2 * b_size},",
+        f"      0[{out_base} + {nid}_k] = 0[{acc_base} + {nid}_k] + 0[{ov_base} + {nid}_k];",
+        f"      0[{ov_base} + {nid}_k] = 0[{acc_base} + {2 * b_size} + {nid}_k];",
+        f"      {nid}_k += 1;",
+        "    );",
+        f"    {nid}_fdl += 1; {nid}_fdl >= {n_parts} ? {nid}_fdl = 0;",
+        f"    {nid}_pos = 0;",
+        "  );",
+    ]
+
+
 @register_op("FirConv")
 class FirConvHandler(BaseOpHandler):
     """Exact linear FIR convolution (FFT in PyTorch, UPOLA FFT in EEL2 JSFX)."""
@@ -156,49 +214,47 @@ class FirConvHandler(BaseOpHandler):
             ctx.init_clr.append(f"{nid}_pos = 0; {nid}_fdl = 0;")
 
             ol, or_ = f"fir_{nid}_l", f"fir_{nid}_r"
-            n_q = stride // 4
-
-            def _dm_lines(xl: str, xr: str) -> list[str]:
-                return [
-                    f"  {ol} = 0[{out_base} + 2 * {nid}_pos]; {or_} = 0[{out_base} + 2 * {nid}_pos + 1];",
-                    f"  0[{in_base} + 2 * {nid}_pos] = {xl}; 0[{in_base} + 2 * {nid}_pos + 1] = {xr};",
-                    f"  {nid}_pos += 1;",
-                    f"  {nid}_pos >= {b_size} ? (",
-                    f"    {nid}_cur = {fdl_base} + {nid}_fdl * {stride};",
-                    f"    memcpy({nid}_cur, {in_base}, {2 * b_size});",
-                    f"    memset({nid}_cur + {2 * b_size}, 0.0, {2 * b_size});",
-                    f"    fft({nid}_cur, {n_fft});",
-                    f"    memset({acc_base}, 0.0, {stride});",
-                    f"    {nid}_p = 0;",
-                    f"    loop({n_parts},",
-                    f"      {nid}_si = {nid}_fdl - {nid}_p; {nid}_si < 0 ? {nid}_si += {n_parts};",
-                    f"      {nid}_xp = {fdl_base} + {nid}_si * {stride};",
-                    f"      {nid}_hp = {h_base} + {nid}_p * {stride};",
-                    f"      memcpy({tmp_base}, {nid}_xp, {stride});",
-                    f"      convolve_c({tmp_base}, {nid}_hp, {n_fft});",
-                    f"      {nid}_ap = {acc_base}; {nid}_tp = {tmp_base};",
-                    f"      loop({n_q},",
-                    f"        {nid}_ap[0] += {nid}_tp[0]; {nid}_ap[1] += {nid}_tp[1];",
-                    f"        {nid}_ap[2] += {nid}_tp[2]; {nid}_ap[3] += {nid}_tp[3];",
-                    f"        {nid}_ap += 4; {nid}_tp += 4;",
-                    "      );",
-                    f"      {nid}_p += 1;",
-                    "    );",
-                    f"    ifft({acc_base}, {n_fft});",
-                    f"    {nid}_k = 0;",
-                    f"    loop({2 * b_size},",
-                    f"      0[{out_base} + {nid}_k] = 0[{acc_base} + {nid}_k] + 0[{ov_base} + {nid}_k];",
-                    f"      0[{ov_base} + {nid}_k] = 0[{acc_base} + {2 * b_size} + {nid}_k];",
-                    f"      {nid}_k += 1;",
-                    "    );",
-                    f"    {nid}_fdl += 1; {nid}_fdl >= {n_parts} ? {nid}_fdl = 0;",
-                    f"    {nid}_pos = 0;",
-                    "  );",
-                ]
-
-            ctx.sample_lines.extend(_dm_lines(il, ir))
+            ctx.sample_lines.extend(
+                emit_upola_dual_mono_sample_lines(
+                    nid,
+                    il,
+                    ir,
+                    b_size,
+                    n_fft,
+                    n_parts,
+                    stride,
+                    h_base,
+                    fdl_base,
+                    acc_base,
+                    tmp_base,
+                    in_base,
+                    out_base,
+                    ov_base,
+                    ol,
+                    or_,
+                )
+            )
             if ctx.emit_mono_fastpath:
-                ctx.mono_sample_lines.extend(_dm_lines(il, il))
+                ctx.mono_sample_lines.extend(
+                    emit_upola_dual_mono_sample_lines(
+                        nid,
+                        il,
+                        il,
+                        b_size,
+                        n_fft,
+                        n_parts,
+                        stride,
+                        h_base,
+                        fdl_base,
+                        acc_base,
+                        tmp_base,
+                        in_base,
+                        out_base,
+                        ov_base,
+                        ol,
+                        or_,
+                    )
+                )
             ctx.set_vars(node, (ol, or_))
             return
 
