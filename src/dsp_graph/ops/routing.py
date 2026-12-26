@@ -25,6 +25,8 @@ class InputOp(BaseOpHandler):
     def emit_jsfx(self, node: DspNode, ctx: JsfxEmitContext) -> None:
         ctx.set_vars(node, ("in_l", "in_r"))
         ctx.sample_lines.append("  in_l = spl0; in_r = spl1;")
+        if ctx.emit_mono_fastpath:
+            ctx.mono_sample_lines.append("  in_l = spl0;")
 
 
 @register_op("SidechainInput")
@@ -51,6 +53,10 @@ class GainOp(BaseOpHandler):
         g = ctx.eval_val(ad["gain"])
         if "gain_r" in ad:
             gr = ctx.eval_val(ad["gain_r"])
+            if isinstance(g, torch.Tensor) and g.ndim == 3:
+                g = g.squeeze(1)
+            if isinstance(gr, torch.Tensor) and gr.ndim == 3:
+                gr = gr.squeeze(1)
             ctx.set_out(node, torch.stack([sig[:, 0] * g, sig[:, 1] * gr], dim=1))
         else:
             ctx.set_out(node, sig * g)
@@ -69,6 +75,8 @@ class GainOp(BaseOpHandler):
             gr_e = ctx.eel(ad["gain_r"]) if "gain_r" in ad else g_e
             ol, or_ = f"g_{nid}_l", f"g_{nid}_r"
             ctx.sample_lines.append(f"  {ol} = {il} * {g_e}; {or_} = {ir} * {gr_e};")
+            if ctx.emit_mono_fastpath:
+                ctx.mono_sample_lines.append(f"  {ol} = {il} * {g_e};")
             ctx.set_vars(node, (ol, or_))
 
 
@@ -183,6 +191,8 @@ class MonoBlendOp(BaseOpHandler):
             amt = ctx.get_sig(node.inputs[1])[:, 0]
         else:
             amt = ctx.eval_val(node.attr("amount"))
+            if isinstance(amt, torch.Tensor) and amt.ndim == 3:
+                amt = amt.squeeze(1)
         m = 0.5 * (sig[:, 0] + sig[:, 1])
         ctx.set_out(
             node,
@@ -210,6 +220,8 @@ class MonoBlendOp(BaseOpHandler):
 @register_op("Select")
 class SelectOp(BaseOpHandler):
     """Static/slider-time branch selector choosing `sig_true` if `cond >= 0.5` else `sig_false`."""
+
+    supports_batched_params = False
 
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
         cond = ctx.eval_val(node.attr("cond"))
@@ -286,6 +298,8 @@ class ModGainOp(BaseOpHandler):
             gl, gr = (gtup[0], gtup[0]) if len(gtup) == 1 else gtup
             ol, or_ = f"mg_{nid}_l", f"mg_{nid}_r"
             ctx.sample_lines.append(f"  {ol} = {sl} * {gl}; {or_} = {sr} * {gr};")
+            if ctx.emit_mono_fastpath and len(gtup) == 1 and s_ref.pdc == g_ref.pdc:
+                ctx.mono_sample_lines.append(f"  {ol} = {sl} * {gl};")
             ctx.set_vars(node, (ol, or_))
 
 
@@ -323,6 +337,8 @@ class ParallelSumOp(BaseOpHandler):
             ol, or_ = f"ps_{nid}_l", f"ps_{nid}_r"
             ctx.sample_lines.append(f"  {ol} = {' + '.join(l_terms)};")
             ctx.sample_lines.append(f"  {or_} = {' + '.join(r_terms)};")
+            if ctx.emit_mono_fastpath:
+                ctx.mono_sample_lines.append(f"  {ol} = {' + '.join(l_terms)};")
             ctx.set_vars(node, (ol, or_))
 
 

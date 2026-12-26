@@ -56,8 +56,8 @@ class DeharshPromRule:
                 0.25 * tgt_cut[:, :-2] + 0.5 * tgt_cut[:, 1:-1] + 0.25 * tgt_cut[:, 2:],
                 (0, 0, 1, 1),
             )
-        g_att_a = torch.exp(-hop_s / (p_att * 0.001)).expand(bs, f_b)
-        g_rel_a = torch.exp(-hop_s / (p_rel * 0.001)).expand(bs, f_b)
+        g_att_a = torch.exp(-hop_s / (p_att * 0.001)).reshape(-1, 1).expand(bs, f_b)
+        g_rel_a = torch.exp(-hop_s / (p_rel * 0.001)).reshape(-1, 1).expand(bs, f_b)
         cut_st = ar_env(tgt_cut, g_att_a, g_rel_a, 0.0, 1, backend=ar_bk)
         return Z * torch.exp(-cut_st * LN10_20).unsqueeze(1)
 

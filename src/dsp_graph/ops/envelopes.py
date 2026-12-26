@@ -93,14 +93,18 @@ class EnvFollowerOp(BaseOpHandler):
 
         if len(nodes) == 1:
             pl, pr, pavg = _det_pair(sigs[0], mode)
+            aa_1 = a_atts[0].reshape(-1).expand(BS)
+            ar_1 = a_rels[0].reshape(-1).expand(BS)
             if "rel_fast_ms" in ad and len(lead.inputs) > 1:
                 rf_t = ctx.eval_val(ad["rel_fast_ms"])
-                a_rf = torch.exp(-1.0 / (sr_f * rf_t.clamp(min=0.05) * 0.001))
+                a_rf = (
+                    torch.exp(-1.0 / (sr_f * rf_t.clamp(min=0.05) * 0.001)).reshape(-1).expand(BS)
+                )
                 rmod = ctx.get_sig(lead.inputs[1])[:, 0]
-                rel_dyn = a_rels[0] + (a_rf - a_rels[0]) * rmod
+                rel_dyn = ar_1.unsqueeze(-1) + (a_rf.unsqueeze(-1) - ar_1.unsqueeze(-1)) * rmod
                 env = frame_ar_env(
                     pavg,
-                    a_atts[0].expand(BS),
+                    aa_1,
                     rel_dyn,
                     hop=hop,
                     init_val=init_val,
@@ -112,8 +116,8 @@ class EnvFollowerOp(BaseOpHandler):
             elif mono:
                 env = frame_ar_env(
                     pavg,
-                    a_atts[0].expand(BS),
-                    a_rels[0].expand(BS),
+                    aa_1,
+                    ar_1,
                     hop=hop,
                     init_val=init_val,
                     direction=direction,
@@ -122,12 +126,12 @@ class EnvFollowerOp(BaseOpHandler):
                 )
                 ctx.set_out(lead, env.unsqueeze(1))
             else:
-                lk = ctx.eval_val(ad["link"])
+                lk = ctx.eval_val(ad["link"]).reshape(-1, 1)
                 det = torch.stack([lk * pavg + (1.0 - lk) * pl, lk * pavg + (1.0 - lk) * pr], dim=1)
                 env = frame_ar_env(
                     det,
-                    a_atts[0].expand(BS, 2),
-                    a_rels[0].expand(BS, 2),
+                    a_atts[0].reshape(-1, 1).expand(BS, 2),
+                    a_rels[0].reshape(-1, 1).expand(BS, 2),
                     hop=hop,
                     init_val=init_val,
                     direction=direction,
@@ -141,8 +145,8 @@ class EnvFollowerOp(BaseOpHandler):
         pls, prs, pavgs = zip(*(_det_pair(s, mode) for s in sigs), strict=True)
         pavg_b = torch.stack(pavgs, dim=1)
         if mono:
-            aa_b = torch.stack(a_atts, dim=0).unsqueeze(0).expand(BS, k_env)
-            ar_b = torch.stack(a_rels, dim=0).unsqueeze(0).expand(BS, k_env)
+            aa_b = torch.stack([t.reshape(-1).expand(BS) for t in a_atts], dim=1)
+            ar_b = torch.stack([t.reshape(-1).expand(BS) for t in a_rels], dim=1)
             env_b = frame_ar_env(
                 pavg_b,
                 aa_b,
@@ -158,14 +162,22 @@ class EnvFollowerOp(BaseOpHandler):
         else:
             pl_b = torch.stack(pls, dim=1)
             pr_b = torch.stack(prs, dim=1)
-            lks = torch.stack([ctx.eval_val(m.attr("link")) for m in nodes], dim=0).view(
-                1, k_env, 1
-            )
+            lks = torch.stack(
+                [ctx.eval_val(m.attr("link")).reshape(-1).expand(BS) for m in nodes], dim=1
+            ).unsqueeze(-1)
             det_b = torch.stack(
                 [lks * pavg_b + (1.0 - lks) * pl_b, lks * pavg_b + (1.0 - lks) * pr_b], dim=2
             )
-            aa_b = torch.stack(a_atts, dim=0).view(1, k_env, 1).expand(BS, k_env, 2)
-            ar_b = torch.stack(a_rels, dim=0).view(1, k_env, 1).expand(BS, k_env, 2)
+            aa_b = (
+                torch.stack([t.reshape(-1).expand(BS) for t in a_atts], dim=1)
+                .unsqueeze(-1)
+                .expand(BS, k_env, 2)
+            )
+            ar_b = (
+                torch.stack([t.reshape(-1).expand(BS) for t in a_rels], dim=1)
+                .unsqueeze(-1)
+                .expand(BS, k_env, 2)
+            )
             env_b = frame_ar_env(
                 det_b,
                 aa_b,
@@ -382,6 +394,8 @@ class EnvelopeBuilderMixin(BuilderMixinBase):
         warm_tau_s: float = 0.04,
         name: str | None = None,
     ) -> Signal:
+        if x.channels != "stereo":
+            raise ValueError(f"log_rms_env expects stereo signal, got {x.channels}")
         return self._add(
             "LogRMSEnv",
             (x,),

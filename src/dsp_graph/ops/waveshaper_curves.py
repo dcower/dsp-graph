@@ -8,7 +8,12 @@ import torch
 import torch.nn.functional as F
 
 from dsp_graph.core.expr_lower import fmt_num
-from dsp_graph.kernels.shapers import even_quad_f0, fast_tanh, soft_knee_clip
+from dsp_graph.kernels.shapers import (
+    even_quad_f0,
+    fast_tanh,
+    shockley_diode_clip,
+    soft_knee_clip,
+)
 from dsp_graph.ops.waveshapers import register_shaper
 
 
@@ -221,6 +226,35 @@ def _t_soft_knee_clip(z, ad, ctx, *, env_sig=None):
     return y_c
 
 
+def _t_quad_knee_clip(z, ad, ctx, *, env_sig=None):
+    del env_sig
+    cl = ctx.eval_val(ad.get("ceil", 1.0))
+    kn = cl * ctx.eval_val(ad.get("knee_ratio", 0.5))
+    ax = torch.abs(z)
+    sat = 2.0 * cl - kn
+    head = torch.clamp(cl - kn, min=1e-4)
+    d = torch.clamp(sat - ax, min=0.0)
+    yq = cl - (d * d) / (4.0 * head)
+    mag = torch.where(ax <= kn, ax, torch.where(ax >= sat, cl, yq))
+    return torch.sign(z) * mag
+
+
+def _j_quad_knee_clip(ad, ctx, *, nid, pairs, lines, **_):
+    cl = ctx.eel(ad.get("ceil", 1.0))
+    kr = ctx.eel(ad.get("knee_ratio", 0.5))
+    ctx.update_lines.extend(
+        [
+            f"  {nid}_cl = {cl}; {nid}_kn = {nid}_cl * {kr};",
+            f"  {nid}_sat = 2.0 * {nid}_cl - {nid}_kn;",
+            f"  {nid}_inv4h = 0.25 / max({nid}_cl - {nid}_kn, 0.0001);",
+        ]
+    )
+    for xi, yo, _ in pairs:
+        lines.append(
+            f"  {yo} = quad_knee_clip_r({xi}, {nid}_cl, {nid}_kn, {nid}_sat, {nid}_inv4h);"
+        )
+
+
 def _j_soft_knee_clip(ad, ctx, *, nid, pairs, lines, guarded=False, default_knee_ratio=None, **_):
     cl = ctx.eel(ad["ceil"])
     dkr = (0.70 if guarded else 0.82) if default_knee_ratio is None else default_knee_ratio
@@ -351,6 +385,89 @@ def _j_pentode_atan(ad, ctx, *, nid, pairs, lines, guarded=False, **_):
             lines.append(f"  {yo} = {expr};")
 
 
+def _t_shockley_diode(z, ad, ctx, *, env_sig=None):
+    del env_sig
+    k = ctx.eval_val(ad["k"])
+    nvt = ctx.eval_val(ad["nvt"])
+    return shockley_diode_clip(z, k, nvt)
+
+
+def _j_shockley_diode(ad, ctx, *, nid, pairs, lines, **_):
+    k_e = ctx.eel(ad["k"])
+    nvt_e = ctx.eel(ad["nvt"])
+    lut_n = 2048
+    lut_max = lut_n - 1
+    lut_base = ctx.mem.alloc(lut_n, avoid_64k_cross=True)
+    ctx.update_lines.extend(
+        [
+            f"  {nid}_k = max({k_e}, (10.0 ^ (-30)));",
+            f"  {nid}_nvt = max({nvt_e}, 0.000001);",
+            f"  {nid}_inv_nvt = 1.0 / {nid}_nvt;",
+            f"  {nid}_lc = max(0.05, {nid}_nvt * log(max(2.0, 2.0 * {nid}_nvt / {nid}_k)));",
+            f"  {nid}_li = 0;",
+            f"  loop({lut_n},",
+            f"    {nid}_lt = {nid}_li / {float(lut_max):.1f};",
+            f"    {nid}_lu = {nid}_lt < 0.999999 ? ({nid}_lc * {nid}_lt / (1.0 - {nid}_lt)) : ({nid}_lc * 1000000.0);",
+            f"    0[{lut_base} + {nid}_li] = shockley_diode({nid}_lu, {nid}_k, {nid}_nvt, {nid}_inv_nvt);",
+            f"    {nid}_li += 1;",
+            "  );",
+        ]
+    )
+    for xi, yo, _ in pairs:
+        lines.extend(
+            [
+                f"  {nid}_au = abs({xi});",
+                f"  {nid}_tf = ({nid}_au / ({nid}_au + {nid}_lc)) * {float(lut_max):.1f};",
+                f"  {nid}_ti = min({lut_max - 1}, floor({nid}_tf));",
+                f"  {nid}_tv = 0[{lut_base} + {nid}_ti] + ({nid}_tf - {nid}_ti) * (0[{lut_base} + {nid}_ti + 1] - 0[{lut_base} + {nid}_ti]);",
+                f"  {yo} = {xi} < 0.0 ? -{nid}_tv : {nid}_tv;",
+            ]
+        )
+
+
+def _t_asym_sine_clip(z, ad, ctx, *, env_sig=None):
+    del env_sig
+    cp = ctx.eval_val(ad["c_pos"])
+    cn = ctx.eval_val(ad["c_neg"])
+    kp = ctx.eval_val(ad["k_pos"])
+    kn = ctx.eval_val(ad["k_neg"])
+    fp = torch.clamp(cp - kp, min=1e-4)
+    fn = torch.clamp(kn - cn, min=1e-4)
+    hp = 0.5 * math.pi
+    xp_max = kp + fp * hp
+    xn_min = kn - fn * hp
+    pos_knee = kp + fp * torch.sin(torch.clamp((z - kp) / fp, 0.0, hp))
+    neg_knee = kn - fn * torch.sin(torch.clamp((kn - z) / fn, 0.0, hp))
+    y = torch.where(z > kp, torch.where(z >= xp_max, cp, pos_knee), z)
+    return torch.where(z < kn, torch.where(z <= xn_min, cn, neg_knee), y)
+
+
+def _j_asym_sine_clip(ad, ctx, *, nid, pairs, lines, **_):
+    cp_e = ctx.eel(ad["c_pos"])
+    cn_e = ctx.eel(ad["c_neg"])
+    kp_e = ctx.eel(ad["k_pos"])
+    kn_e = ctx.eel(ad["k_neg"])
+    ctx.update_lines.extend(
+        [
+            f"  {nid}_cp = {cp_e}; {nid}_cn = {cn_e}; {nid}_kp = {kp_e}; {nid}_kn = {kn_e};",
+            f"  {nid}_fp = max({nid}_cp - {nid}_kp, 0.0001); {nid}_ifp = 1.0 / {nid}_fp;",
+            f"  {nid}_fn = max({nid}_kn - {nid}_cn, 0.0001); {nid}_ifn = 1.0 / {nid}_fn;",
+            f"  {nid}_xp = {nid}_kp + {nid}_fp * ($pi * 0.5);",
+            f"  {nid}_xn = {nid}_kn - {nid}_fn * ($pi * 0.5);",
+        ]
+    )
+    for xi, yo, _ in pairs:
+        lines.extend(
+            [
+                f"  {xi} >= {nid}_xp ? ({yo} = {nid}_cp;)",
+                f"  : {xi} > {nid}_kp ? ({yo} = {nid}_kp + {nid}_fp * sin(({xi} - {nid}_kp) * {nid}_ifp);)",
+                f"  : {xi} <= {nid}_xn ? ({yo} = {nid}_cn;)",
+                f"  : {xi} < {nid}_kn ? ({yo} = {nid}_kn - {nid}_fn * sin(({nid}_kn - {xi}) * {nid}_ifn);)",
+                f"  : ({yo} = {xi};);",
+            ]
+        )
+
+
 for _n, _t, _j in (
     ("even_quad", _t_even_quad, _j_even_quad),
     ("fast_tanh", _t_fast_tanh, _j_fast_tanh),
@@ -362,9 +479,12 @@ for _n, _t, _j in (
     ("loudness_shaper_poly", _t_loudness_shaper_poly, _j_loudness_shaper_poly),
     ("asym_tanh_clip", _t_asym_tanh_clip, _j_asym_tanh_clip),
     ("soft_knee_clip", _t_soft_knee_clip, _j_soft_knee_clip),
+    ("quad_knee_clip", _t_quad_knee_clip, _j_quad_knee_clip),
     ("cheb_23", _t_cheb_23, _j_cheb_23),
     ("asym_fet_triode", _t_asym_fet_triode, _j_asym_fet_triode),
     ("triode_tube", _t_triode_tube, _j_triode_tube),
     ("pentode_atan", _t_pentode_atan, _j_pentode_atan),
+    ("shockley_diode", _t_shockley_diode, _j_shockley_diode),
+    ("asym_sine_clip", _t_asym_sine_clip, _j_asym_sine_clip),
 ):
     register_shaper(_n, eval_torch=_t, emit_jsfx=_j)

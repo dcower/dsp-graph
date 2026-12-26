@@ -12,6 +12,7 @@ from dsp_graph.core.graph import DspNode, Signal
 from dsp_graph.core.params import Val, _as_val, eval_static_val, is_static_val
 from dsp_graph.core.registry import register_op
 from dsp_graph.kernels.freqz import (
+    analog_biquad_freqz,
     cytomic_ap2_freqz,
     cytomic_bp_freqz,
     cytomic_hp2_freqz,
@@ -23,7 +24,7 @@ from dsp_graph.kernels.freqz import (
 from dsp_graph.ops.base import BaseOpHandler, BuilderMixinBase, JsfxEmitContext, TorchLowerContext
 
 _VALID_SVF_MODES = frozenset({"lp2", "hp2", "bp", "ap2", "bell", "ls", "hs", "hp1"})
-_BW_Q = 0.7071067811865476
+_BW_Q = math.sqrt(0.5)
 
 
 def svf_node_freqz(
@@ -139,14 +140,20 @@ class SVFOp(BaseOpHandler):
 
     def is_static_lti(self, node: DspNode) -> bool:
         ad = node.attr_dict()
-        return all(is_static_val(ad[k]) for k in ("fc_hz", "q", "gain_db"))
+        byp = ad.get("bypass_when")
+        return all(is_static_val(ad[k]) for k in ("fc_hz", "q", "gain_db")) and (
+            byp is None or is_static_val(byp)
+        )
 
     def should_bypass_lti(self, node: DspNode, ctx: TorchLowerContext) -> bool:
         byp_expr = node.attr("bypass_when")
         if byp_expr is None:
             return False
         sr_f = float(ctx.sr if ctx.sr_override is None else ctx.sr_override)
-        return float(ctx.eval_val(byp_expr, sr=sr_f).detach().item()) >= 0.5
+        byp = ctx.eval_val(byp_expr, sr=sr_f).detach()
+        if byp.numel() > 1:
+            return bool(torch.all(byp >= 0.5).item())
+        return float(byp.item()) >= 0.5
 
     def torch_freqz(
         self, node: DspNode, n_fft: int, ctx: TorchLowerContext, *, sr_override: float | None = None
@@ -165,6 +172,17 @@ class SVFOp(BaseOpHandler):
             n_fft,
             ctx.device,
         )
+        byp_expr = ad.get("bypass_when")
+        if byp_expr is not None:
+            byp = ctx.eval_val(byp_expr, sr=sr_f)
+            if byp.numel() > 1:
+                H = torch.where(
+                    byp.reshape(-1, 1, 1) >= 0.5,
+                    torch.ones((), dtype=H.dtype, device=H.device),
+                    H,
+                )
+            elif float(byp.detach().item()) >= 0.5:
+                H = torch.ones_like(H)
         if use_cache:
             ctx.static_h_cache[ck] = H
         return H
@@ -190,6 +208,11 @@ class SVFOp(BaseOpHandler):
                 ctx.sample_lines.append(
                     f"  {ol} = {nid}_l.hp1_proc({in_tup[0]}, {nid}_a); {or_} = {nid}_r.hp1_proc({in_tup[1]}, {nid}_a);"
                 )
+                if ctx.emit_mono_fastpath:
+                    ctx.mono_sample_lines.append(
+                        f"  {ol} = {nid}_l.hp1_proc({in_tup[0]}, {nid}_a);"
+                    )
+                    ctx.sync_lr_lines.append(f"{nid}_r.x1 = {nid}_l.x1; {nid}_r.y1 = {nid}_l.y1;")
                 ctx.set_vars(node, (ol, or_))
             return
         clr = "bq_clr" if (impl == "bq" and mode in ("lp2", "hp2", "bp", "ap2")) else "svf_clr"
@@ -218,6 +241,19 @@ class SVFOp(BaseOpHandler):
                 else f"  {ol} = {cl}; {or_} = {cr};"
             )
             ctx.sample_lines.append(line)
+            if ctx.emit_mono_fastpath:
+                ml = (
+                    f"  {ol} = {nid}_byp ? {il} : {cl};"
+                    if byp_expr is not None
+                    else f"  {ol} = {cl};"
+                )
+                ctx.mono_sample_lines.append(ml)
+                if clr == "bq_clr":
+                    ctx.sync_lr_lines.append(f"{nid}_r.z1 = {nid}_l.z1; {nid}_r.z2 = {nid}_l.z2;")
+                else:
+                    ctx.sync_lr_lines.append(
+                        f"{nid}_r.ic1eq = {nid}_l.ic1eq; {nid}_r.ic2eq = {nid}_l.ic2eq;"
+                    )
             ctx.set_vars(node, (ol, or_))
 
 
@@ -293,6 +329,8 @@ class DCBlockOp(BaseOpHandler):
                 ctx.sample_lines.append(
                     f"  {ol} = {nid}_l.dc_proc({il}); {or_} = {nid}_r.dc_proc({ir});"
                 )
+                if ctx.emit_mono_fastpath:
+                    ctx.mono_sample_lines.append(f"  {ol} = {nid}_l.dc_proc({il});")
             else:
                 b_e = ctx.eel(b_expr)
                 ctx.sample_lines.extend(
@@ -303,6 +341,67 @@ class DCBlockOp(BaseOpHandler):
                         f"  ) : ({ol} = {il}; {or_} = {ir};);",
                     ]
                 )
+                if ctx.emit_mono_fastpath:
+                    ctx.mono_sample_lines.append(
+                        f"  {ol} = {b_e} > 0.0001 ? ({il} + {b_e} * ({nid}_l.dc_proc({il}) - {il})) : {il};"
+                    )
+            if ctx.emit_mono_fastpath:
+                ctx.sync_lr_lines.append(f"{nid}_r.x1 = {nid}_l.x1; {nid}_r.y1 = {nid}_l.y1;")
+            ctx.set_vars(node, (ol, or_))
+
+
+@register_op("AnalogBiquad")
+class AnalogBiquadOp(BaseOpHandler):
+    """Exact 1st/2nd-order continuous-time rational filter lowered via bilinear transform."""
+
+    _COEFF_KEYS = ("bs2", "bs1", "bs0", "as2", "as1", "as0")
+
+    def is_lti_chainable(self, node: DspNode) -> bool:
+        return True
+
+    def is_static_lti(self, node: DspNode) -> bool:
+        ad = node.attr_dict()
+        return all(is_static_val(ad[k]) for k in self._COEFF_KEYS)
+
+    def torch_freqz(
+        self, node: DspNode, n_fft: int, ctx: TorchLowerContext, *, sr_override: float | None = None
+    ) -> torch.Tensor:
+        use_cache, sr_f, ck = _cache_ctx(node, n_fft, ctx, sr_override)
+        use_cache = use_cache and self.is_static_lti(node)
+        if use_cache and ck in ctx.static_h_cache:
+            return ctx.static_h_cache[ck]
+        ad = node.attr_dict()
+        bs2, bs1, bs0, as2, as1, as0 = (_eval_param(ad[k], sr_f, ctx) for k in self._COEFF_KEYS)
+        H = analog_biquad_freqz(bs2, bs1, bs0, as2, as1, as0, sr_f, n_fft, ctx.device)
+        if use_cache:
+            ctx.static_h_cache[ck] = H
+        return H
+
+    def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
+        _eval_lti_standalone(self, node, ctx)
+
+    def emit_jsfx(self, node: DspNode, ctx: JsfxEmitContext) -> None:
+        nid, ad, in_tup = node.id, node.attr_dict(), ctx.get_vars(node.inputs[0])
+        c_args = ", ".join(ctx.eel(ad[k]) for k in self._COEFF_KEYS)
+        if len(in_tup) == 1:
+            ctx.init_clr.append(f"{nid}_m.bq_clr();")
+            ctx.update_lines.append(f"  {nid}_m.bq_set_analog({c_args}, sr_s);")
+            ov = f"abq_{nid}"
+            ctx.sample_lines.append(f"  {ov} = {nid}_m.bq_proc({in_tup[0]});")
+            ctx.set_vars(node, (ov,))
+        else:
+            il, ir = in_tup
+            ctx.init_clr.append(f"{nid}_l.bq_clr(); {nid}_r.bq_clr();")
+            ctx.update_lines.append(
+                f"  {nid}_l.bq_set_analog({c_args}, sr_s); {nid}_r.bq_set_analog({c_args}, sr_s);"
+            )
+            ol, or_ = f"abq_{nid}_l", f"abq_{nid}_r"
+            ctx.sample_lines.append(
+                f"  {ol} = {nid}_l.bq_proc({il}); {or_} = {nid}_r.bq_proc({ir});"
+            )
+            if ctx.emit_mono_fastpath:
+                ctx.mono_sample_lines.append(f"  {ol} = {nid}_l.bq_proc({il});")
+                ctx.sync_lr_lines.append(f"{nid}_r.z1 = {nid}_l.z1; {nid}_r.z2 = {nid}_l.z2;")
             ctx.set_vars(node, (ol, or_))
 
 
@@ -333,6 +432,34 @@ class FilterLtiBuilderMixin(BuilderMixinBase):
         if bypass_when is not None:
             attrs["bypass_when"] = _as_val(bypass_when)
         return self._add("SVF", (x,), ((x.channels, x.pdc, name or ""),), attrs, name=name)[0]
+
+    def analog_biquad(
+        self,
+        x: Signal,
+        *,
+        bs2: Val | float = 0.0,
+        bs1: Val | float = 0.0,
+        bs0: Val | float = 1.0,
+        as2: Val | float = 0.0,
+        as1: Val | float = 0.0,
+        as0: Val | float = 1.0,
+        name: str | None = None,
+    ) -> Signal:
+        """Exact 1st/2nd-order continuous-time filter ``(bs2*s^2+bs1*s+bs0)/(as2*s^2+as1*s+as0)`` via bilinear transform."""
+        return self._add(
+            "AnalogBiquad",
+            (x,),
+            ((x.channels, x.pdc, name or ""),),
+            {
+                "bs2": _as_val(bs2),
+                "bs1": _as_val(bs1),
+                "bs0": _as_val(bs0),
+                "as2": _as_val(as2),
+                "as1": _as_val(as1),
+                "as0": _as_val(as0),
+            },
+            name=name,
+        )[0]
 
     def dc_block(
         self,

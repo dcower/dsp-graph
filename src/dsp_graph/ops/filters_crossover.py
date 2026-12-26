@@ -20,6 +20,8 @@ from dsp_graph.ops.filters_lti import _cache_ctx, _eval_lti_standalone, _eval_pa
 class LR4SplitOp(BaseOpHandler):
     """Phase-coherent 2..7-band Linkwitz-Riley 4th-order crossover with AP2 alignment."""
 
+    supports_batched_params = False
+
     def is_lti_split(self, node: DspNode) -> bool:
         return True
 
@@ -128,6 +130,8 @@ class LR4SplitOp(BaseOpHandler):
 @register_op("FracDelay")
 class FracDelayOp(BaseOpHandler):
     """Fractional feedback delay line (mono or independent stereo L/R)."""
+
+    supports_batched_params = False
 
     def is_lti_chainable(self, node: DspNode) -> bool:
         return True

@@ -133,6 +133,9 @@ class JsfxEmitContext(OpContext):
     update_lines: list[str] = field(default_factory=list)
     helper_fns: list[str] = field(default_factory=list)
     sample_lines: list[str] = field(default_factory=list)
+    emit_mono_fastpath: bool = False
+    mono_sample_lines: list[str] = field(default_factory=list)
+    sync_lr_lines: list[str] = field(default_factory=list)
     sig_vars: dict[tuple[str, int], tuple[str, ...]] = field(default_factory=dict)
     # Op-family private compile-time state (e.g. ctx.ext["stft"], ctx.ext["spec_ctrl"])
     ext: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -154,6 +157,7 @@ class BaseOpHandler:
     """Default mixin implementation of `OpHandler` — subclasses override only what they need."""
 
     op_name: str = ""
+    supports_batched_params: bool = True
 
     def is_lti_chainable(self, node: DspNode) -> bool:
         return False

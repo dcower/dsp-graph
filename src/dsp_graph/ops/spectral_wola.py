@@ -177,6 +177,8 @@ class STFTAnalysisHandler(BaseOpHandler):
 class SpectralEnvHandler(BaseOpHandler):
     """Per-bin frame-rate AR envelope smoother over STFT power."""
 
+    supports_batched_params = False
+
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
         ad = node.attr_dict()
         spec = ctx.get_sig(node.inputs[0])
@@ -196,11 +198,15 @@ class SpectralEnvHandler(BaseOpHandler):
         else:
             pwr = spec
         ar_bk = "torch" if pwr.dtype == torch.float64 else ctx.ar_backend
-        aa = torch.exp(-hop_s / (att_ms.clamp(min=0.5) * 0.001)).expand(
-            ctx.batch_size, pwr.shape[1]
+        aa = (
+            torch.exp(-hop_s / (att_ms.clamp(min=0.5) * 0.001))
+            .reshape(-1, 1)
+            .expand(ctx.batch_size, pwr.shape[1])
         )
-        ar = torch.exp(-hop_s / (rel_ms.clamp(min=0.5) * 0.001)).expand(
-            ctx.batch_size, pwr.shape[1]
+        ar = (
+            torch.exp(-hop_s / (rel_ms.clamp(min=0.5) * 0.001))
+            .reshape(-1, 1)
+            .expand(ctx.batch_size, pwr.shape[1])
         )
         ctx.set_out(node, ar_env(pwr, aa, ar, init_v, 1, backend=ar_bk))
 
@@ -213,6 +219,8 @@ class SpectralEnvHandler(BaseOpHandler):
 @register_op("SpectralKernel")
 class SpectralKernelHandler(BaseOpHandler):
     """Fixed frequency/time-axis STFT kernel (flanking prominence, Bark agg/spread, Gauss)."""
+
+    supports_batched_params = False
 
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
         ad = node.attr_dict()
@@ -259,6 +267,8 @@ class SpectralKernelHandler(BaseOpHandler):
 @register_op("SpectralGainApply")
 class SpectralGainApplyHandler(BaseOpHandler):
     """Dispatches spectral gain rules registered via `@register_spectral_rule`."""
+
+    supports_batched_params = False
 
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
         ad = node.attr_dict()

@@ -32,7 +32,18 @@ def fmt_num(x: float) -> str:
     """Format a finite float literal safely for EEL2 (parenthesizing negatives)."""
     if not math.isfinite(x):
         raise ValueError(f"Non-finite constant in JSFX emitter: {x}")
-    if abs(x - round(x)) <= 1e-9 and abs(x) < 1e9:
+    if x == 0.0:
+        return "0.0"
+    ax = abs(x)
+    if ax < 1e-6 or ax >= 1e9:
+        m_str, e_str = f"{x:.10e}".split("e")
+        m_clean = m_str.rstrip("0")
+        if m_clean.endswith("."):
+            m_clean += "0"
+        exp_i = int(e_str)
+        exp_s = f"({exp_i})" if exp_i < 0 else str(exp_i)
+        return f"({m_clean} * (10.0 ^ {exp_s}))"
+    elif abs(x - round(x)) <= 1e-9 and abs(round(x)) >= 1:
         s = f"{float(round(x)):.1f}"
     else:
         s = f"{x:.10f}".rstrip("0")

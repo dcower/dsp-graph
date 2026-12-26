@@ -111,10 +111,13 @@ _SHAPER_ATTRS: dict[str, tuple[dict[str, object], bool]] = {
         False,
     ),
     "soft_knee_clip": ({"ceil": 0.8, "knee_ratio": 0.75, "blend": 1.0}, False),
+    "quad_knee_clip": ({"ceil": 1.0, "knee_ratio": 0.5}, False),
     "cheb_23": ({"a2_w": 0.7}, True),
     "asym_fet_triode": ({"drive": 2.0}, False),
     "triode_tube": ({"drive": 2.0, "bias": 0.2, "k_even": 0.1, "blend": 0.8}, False),
     "pentode_atan": ({"drive": 2.0, "blend": 0.8}, False),
+    "shockley_diode": ({"k": 1e-4, "nvt": 0.05}, False),
+    "asym_sine_clip": ({"c_pos": 1.2, "c_neg": -0.8, "k_pos": 0.3, "k_neg": -0.2}, False),
 }
 
 

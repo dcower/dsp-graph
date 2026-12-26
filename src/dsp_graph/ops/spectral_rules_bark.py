@@ -42,7 +42,8 @@ class BarkUnmaskSCRule:
         ctx: TorchLowerContext,
     ) -> torch.Tensor:
         del ctrls
-        assert Z_sc is not None
+        if Z_sc is None:
+            raise ValueError("BarkUnmaskRule requires a sidechain spectrum (Z_sc)")
         ad = node.attr_dict()
         n_fft_w, _hop_w, hop_s, ar_bk, fft_pn = bark_runtime_params(ad, Z, ctx)
         bs, t_len, dt_r = ctx.batch_size, Z.shape[-1], Z.real.dtype
@@ -86,8 +87,16 @@ class BarkUnmaskSCRule:
             tbl["bark_fc"], min_hz, max_hz, lo_mul=0.72, lo_span=1.65, hi_mul=1.25, hi_span=1.55
         ).view(1, N_BARK, 1)
         att_fl, rel_fl = 0.010 * (1.0 - trig) + 0.002 * trig, 0.035 * (1.0 - trig) + 0.025 * trig
-        att_a = torch.exp(-hop_s / torch.maximum(att_ms * 0.001, att_fl)).expand(bs, N_BARK)
-        rel_a = torch.exp(-hop_s / torch.maximum(rel_ms * 0.001, rel_fl)).expand(bs, N_BARK)
+        att_a = (
+            torch.exp(-hop_s / torch.maximum(att_ms * 0.001, att_fl))
+            .reshape(-1, 1)
+            .expand(bs, N_BARK)
+        )
+        rel_a = (
+            torch.exp(-hop_s / torch.maximum(rel_ms * 0.001, rel_fl))
+            .reshape(-1, 1)
+            .expand(bs, N_BARK)
+        )
         if float(trig.detach().item()) > 1e-5 or trig.requires_grad:
             sc_env = torch.sqrt(sc_pwr + 1e-18)
             sc_f = ar_env(
@@ -145,7 +154,8 @@ class BarkUnmaskSCRule:
     def emit_jsfx(
         self, node: DspNode, st: dict[str, Any], sc_st: dict[str, Any] | None, ctx: JsfxEmitContext
     ) -> None:
-        assert sc_st is not None
+        if sc_st is None:
+            raise ValueError("BarkUnmaskRule requires a sidechain STFT state (sc_st)")
         nid, ad, mem = node.id, node.attr_dict(), ctx.mem
         n_fft_w, half_w, hop_w, rmask, nbk = st["n_fft"], st["half"], st["hop"], st["rmask"], N_BARK
         bb0, bb1, bwt = mem.alloc(half_w + 4), mem.alloc(half_w + 4), mem.alloc(half_w + 4)

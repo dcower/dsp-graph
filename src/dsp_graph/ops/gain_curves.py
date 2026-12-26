@@ -237,6 +237,46 @@ def _j_linear_ramp(
     ctx.sample_lines.append(f"  {gv} = max({lo}, min({hi}, ({ev} + {off}) * {sc}));")
 
 
+def _t_exp_gate(
+    n: DspNode, ad: Mapping[str, Any], e: torch.Tensor, dbs: float, ctx: TorchLowerContext
+) -> torch.Tensor:
+    del n, dbs
+    e_th = torch.pow(10.0, ctx.eval_val(ad["exp_thr_db"]) / 20.0).clamp(min=1e-7)
+    g_th = torch.pow(10.0, ctx.eval_val(ad["gate_thr_db"]) / 20.0).clamp(min=1e-7)
+    ratio = ctx.eval_val(ad["ratio"]).clamp(min=0.05)
+    amp = e.clamp(min=1e-12)
+    exp_g = torch.pow((amp / e_th).clamp(min=1e-7, max=1.0), ratio)
+    above = (amp >= e_th) & (amp >= g_th)
+    gated = amp < g_th
+    return torch.where(
+        above, torch.ones_like(amp), torch.where(gated, torch.zeros_like(amp), exp_g)
+    )
+
+
+def _j_exp_gate(
+    nid: str,
+    ad: Mapping[str, Any],
+    suf: str,
+    gv: str,
+    ev: str,
+    lvl: str,
+    dom: str,
+    ctx: JsfxEmitContext,
+) -> None:
+    del lvl, dom
+    eth_v = f"eg_eth_{nid}"
+    gth_v = f"eg_gth_{nid}"
+    rat_v = f"eg_rat_{nid}"
+    if suf in ("", "_l"):
+        ctx.update_lines.append(f"  {eth_v} = exp(({ctx.eel(ad['exp_thr_db'])}) * ALC_LN10_20);")
+        ctx.update_lines.append(f"  {gth_v} = exp(({ctx.eel(ad['gate_thr_db'])}) * ALC_LN10_20);")
+        ctx.update_lines.append(f"  {rat_v} = max(0.05, {ctx.eel(ad['ratio'])});")
+    ctx.sample_lines.append(
+        f"  {gv} = (({ev} >= {eth_v}) && ({ev} >= {gth_v})) ? 1.0 : "
+        f"(({ev} < {gth_v}) ? 0.0 : pow(min(1.0, max(0.0000001, {ev} / max({eth_v}, 0.0000001))), {rat_v}));"
+    )
+
+
 for _name, _tfn, _jfn in (
     ("smoothstep_db", _t_smoothstep_db, per_ch(_j_smoothstep_db)),
     ("inv_smoothstep_db", _t_inv_smoothstep_db, per_ch(_j_inv_smoothstep_db)),
@@ -244,6 +284,7 @@ for _name, _tfn, _jfn in (
     ("db_to_lin", _t_db_to_lin, per_ch(_j_db_to_lin)),
     ("db_to_m1", _t_db_to_m1, per_ch(_j_db_to_m1)),
     ("linear_ramp", _t_linear_ramp, per_ch(_j_linear_ramp)),
+    ("exp_gate", _t_exp_gate, per_ch(_j_exp_gate)),
 ):
     register_gain_curve(_name, _tfn, _jfn)
 

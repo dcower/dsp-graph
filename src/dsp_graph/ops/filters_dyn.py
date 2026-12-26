@@ -262,6 +262,8 @@ class FilterDynBuilderMixin(BuilderMixinBase):
         ctrl_glide_ms: float = 50.0,
         name: str | None = None,
     ) -> Signal:
+        if x.channels != "stereo":
+            raise ValueError(f"dyn_svf_bank expects stereo signal, got {x.channels}")
         btup = tuple((float(fc), float(q), _as_val(gdb)) for fc, q, gdb in bands)
         pdc_out = max(x.pdc, scale_sig.pdc)
         return self._add(

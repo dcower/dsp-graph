@@ -67,7 +67,7 @@ class TonalFizzDualRule:
         p_env = ar_env(
             pwr,
             math.exp(-hop_s / 0.026),
-            torch.exp(-hop_s / rel_s).expand(bs, f_b),
+            torch.exp(-hop_s / rel_s).reshape(-1, 1).expand(bs, f_b),
             1e-14,
             1,
             backend=ar_bk,
@@ -109,7 +109,7 @@ class TonalFizzDualRule:
         ton_st = ar_env(
             ton_tgt,
             math.exp(-hop_s / 0.024),
-            torch.exp(-hop_s / rel_s).expand(bs, f_b),
+            torch.exp(-hop_s / rel_s).reshape(-1, 1).expand(bs, f_b),
             0.0,
             1,
             backend=ar_bk,
@@ -126,7 +126,7 @@ class TonalFizzDualRule:
         f_st = ar_env(
             f_tgt,
             math.exp(-hop_s / 0.032),
-            torch.exp(-hop_s / rel_s).expand(bs, N_BARK),
+            torch.exp(-hop_s / rel_s).reshape(-1, 1).expand(bs, N_BARK),
             0.0,
             1,
             backend=ar_bk,

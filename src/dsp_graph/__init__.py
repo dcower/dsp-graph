@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dsp_graph import ops as _ops  # noqa: F401  (registers all 38 ops)
+from dsp_graph import ops as _ops  # noqa: F401  (registers all 50 ops)
 from dsp_graph.backends import (
     CompiledDspModule,
     compile_torch_module,
@@ -52,8 +52,14 @@ from dsp_graph.core import (
 from dsp_graph.passes import (
     BatchedEnvPlan,
     FusedLTIPlan,
+    GraphOptStats,
+    StageSpec,
     batch_parallel_env_followers,
+    compose_graphs,
+    freeze_graph_params,
     fuse_lti_chains,
+    optimize_graph,
+    optimize_graph_with_stats,
 )
 
 __version__ = "0.1.0"
@@ -67,23 +73,29 @@ __all__ = [
     "DspNode",
     "FusedLTIPlan",
     "GraphBuilder",
+    "GraphOptStats",
     "OpHandler",
     "Param",
     "PluginEntry",
     "Signal",
+    "StageSpec",
     "Val",
     "__version__",
     "batch_parallel_env_followers",
     "build_all_plugins",
     "build_plugin",
     "compile_torch_module",
+    "compose_graphs",
     "emit_all_plugins",
     "emit_jsfx",
+    "freeze_graph_params",
     "fuse_lti_chains",
     "get_op_handler",
     "get_plugin",
     "list_ops",
     "list_plugins",
+    "optimize_graph",
+    "optimize_graph_with_stats",
     "p_abs",
     "p_clamp",
     "p_cond_ge",

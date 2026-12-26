@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
+from typing import Any
 
 import numpy as np
 import scipy.signal as sig
@@ -205,6 +206,74 @@ def measure_stem_lfo_pumping_ratio(x: torch.Tensor | np.ndarray, sr: int = 44100
     return round(float(best_ratio), 3)
 
 
+def _reduce_to_shape(grad: torch.Tensor, target_shape: torch.Size) -> torch.Tensor:
+    """Sum broadcast dimensions of ``grad`` back to ``target_shape``."""
+    if grad.shape == target_shape:
+        return grad
+    while grad.ndim > len(target_shape):
+        grad = grad.sum(dim=0)
+    for dim, sz in enumerate(target_shape):
+        if sz == 1 and grad.shape[dim] != 1:
+            grad = grad.sum(dim=dim, keepdim=True)
+    return grad
+
+
+class _ShockleyDiodeFn(torch.autograd.Function):
+    """Exact implicit Shockley antiparallel diode solver ``v + k * sinh(v / nvt) = u`` with IFT adjoint."""
+
+    @staticmethod
+    def forward(ctx: Any, u: torch.Tensor, k: torch.Tensor, nvt: torch.Tensor) -> torch.Tensor:
+        k_s = torch.clamp(k, min=1e-30)
+        nvt_s = torch.clamp(nvt, min=1e-6)
+        inv_nvt = 1.0 / nvt_s
+        au = torch.abs(u)
+        # Analytic log asymptote initial guess (never overflows even for huge |u|)
+        v_asym = nvt_s * torch.log(torch.clamp(2.0 * au / k_s, min=1.0))
+        v = torch.sign(u) * torch.minimum(au, v_asym)
+        # 6 damped Newton-Raphson iterations on strictly convex monotone equation
+        lim = 2.0 * nvt_s
+        for _ in range(6):
+            arg = torch.clamp(v * inv_nvt, -25.0, 25.0)
+            sh = torch.sinh(arg)
+            ch = torch.cosh(arg)
+            fval = v + k_s * sh - u
+            df = 1.0 + (k_s * inv_nvt) * ch
+            step = torch.clamp(fval / df, -lim, lim)
+            v = v - step
+        ctx.save_for_backward(v, k_s, nvt_s)
+        return v
+
+    @staticmethod
+    def backward(
+        ctx: Any, grad_out: torch.Tensor
+    ) -> tuple[torch.Tensor | None, torch.Tensor | None, torch.Tensor | None]:
+        v, k_s, nvt_s = ctx.saved_tensors
+        inv_nvt = 1.0 / nvt_s
+        arg = torch.clamp(v * inv_nvt, -25.0, 25.0)
+        sh = torch.sinh(arg)
+        ch = torch.cosh(arg)
+        denom = 1.0 + (k_s * inv_nvt) * ch
+        lam = grad_out / denom
+        du = lam if ctx.needs_input_grad[0] else None
+        dk = _reduce_to_shape(-lam * sh, k_s.shape) if ctx.needs_input_grad[1] else None
+        dnvt = (
+            _reduce_to_shape(lam * (k_s * v * inv_nvt * inv_nvt * ch), nvt_s.shape)
+            if ctx.needs_input_grad[2]
+            else None
+        )
+        return du, dk, dnvt
+
+
+def shockley_diode_clip(
+    u: torch.Tensor, k: torch.Tensor | float, nvt: torch.Tensor | float
+) -> torch.Tensor:
+    """Solve ``v + k * sinh(v / nvt) = u`` with exact Implicit Function Theorem gradients."""
+    k_t = torch.as_tensor(k, dtype=u.dtype, device=u.device)
+    nvt_t = torch.as_tensor(nvt, dtype=u.dtype, device=u.device)
+    out: torch.Tensor = _ShockleyDiodeFn.apply(u, k_t, nvt_t)
+    return out
+
+
 __all__ = [
     "apply_adaa1",
     "apply_os2x",
@@ -220,6 +289,7 @@ __all__ = [
     "loudness_shaper_coeffs",
     "loudness_shaper_f0",
     "measure_stem_lfo_pumping_ratio",
+    "shockley_diode_clip",
     "soft_knee_clip",
     "upsample_fir",
 ]

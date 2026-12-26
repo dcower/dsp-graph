@@ -86,7 +86,8 @@ class OversampleTPClipHandler(BaseOpHandler):
             y_shv = y_os
         else:
             # Delta-add keeps the oversampled passband flat to 22 kHz.
-            assert h2 is not None
+            if h2 is None:
+                raise RuntimeError("oversample_tp_clip FIR kernel missing for oversampled mode")
             d_dn = (y_os - x_os).reshape(bs * 2, 1, n_os)
             if eff_factor == 4:
                 d_dn = downsample_fir(d_dn, 2, h2)
@@ -234,9 +235,11 @@ class DualReleaseEnvHandler(BaseOpHandler):
         a_sl = torch.exp(-1.0 / (sr_f * rel_sl.clamp(min=0.05) * 0.001))
         w_slow = max_sw * (1.0 - beta)
         w_fast = 1.0 - w_slow
+        aa_e = a_att.reshape(-1, 1).expand(bs, n_ch)
+        asl_e = a_sl.reshape(-1, 1).expand(bs, n_ch)
         gr_f = frame_ar_env(
             tgt_gr,
-            a_att.expand(bs, n_ch),
+            aa_e,
             a_rel_dyn.expand(bs, n_ch, n_samps),
             hop=16,
             init_val=1.0,
@@ -246,8 +249,8 @@ class DualReleaseEnvHandler(BaseOpHandler):
         )
         gr_s = frame_ar_env(
             tgt_gr,
-            a_att.expand(bs, n_ch),
-            a_sl.expand(bs, n_ch),
+            aa_e,
+            asl_e,
             hop=16,
             init_val=1.0,
             direction=-1,
@@ -369,6 +372,8 @@ class LimiterOpsBuilderMixin(BuilderMixinBase):
         lim_ceil: Val | float = 0.85,
         name: str | None = None,
     ) -> tuple[Signal, Signal, Signal, Signal]:
+        if x.channels != "stereo":
+            raise ValueError(f"oversample_tp_clip expects stereo signal, got {x.channels}")
         if int(factor) != 4:
             raise ValueError(f"oversample_tp_clip expects factor=4, got {factor}")
         add_pdc = 5

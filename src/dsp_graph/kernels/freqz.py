@@ -53,9 +53,14 @@ def get_fft_trigs(n_fft: int, device: torch.device) -> tuple[torch.Tensor, ...]:
     return _FFT_TRIG_CACHE[key]
 
 
+_INV_SQRT2 = math.sqrt(0.5)
+
+
 def _bf(v: float | torch.Tensor, device: torch.device) -> torch.Tensor:
     t = _as_t(v, torch.float32, device)
-    return t.unsqueeze(-1) if t.ndim > 0 else t
+    if t.ndim == 0 or (t.ndim == 3 and t.shape[-1] == 1):
+        return t
+    return t.unsqueeze(-1)
 
 
 def cytomic_svf_freqz(
@@ -89,7 +94,7 @@ def cytomic_lp2_freqz(
     sr: float,
     n_fft: int,
     device: torch.device,
-    q: float = 0.7071067811865476,
+    q: float = _INV_SQRT2,
 ) -> torch.Tensor:
     """Return the complex64 2-pole Cytomic low-pass frequency response."""
     g, k = _cytomic_gk(fc_hz, q, sr, device)
@@ -101,7 +106,7 @@ def cytomic_hp2_freqz(
     sr: float,
     n_fft: int,
     device: torch.device,
-    q: float = 0.7071067811865476,
+    q: float = _INV_SQRT2,
 ) -> torch.Tensor:
     """Return the complex64 2-pole Cytomic high-pass frequency response."""
     g, k = _cytomic_gk(fc_hz, q, sr, device)
@@ -113,7 +118,7 @@ def cytomic_ap2_freqz(
     sr: float,
     n_fft: int,
     device: torch.device,
-    q: float = 0.7071067811865476,
+    q: float = _INV_SQRT2,
 ) -> torch.Tensor:
     """Return the complex64 2-pole Cytomic all-pass frequency response."""
     g, k = _cytomic_gk(fc_hz, q, sr, device)
@@ -148,7 +153,7 @@ def rbj_lowshelf_coeffs(
         torch.pow(10.0, gain_db / 40.0),
         2.0 * math.pi * min(float(fc), 0.45 * float(sr)) / float(sr),
     )
-    sA, cw, al = torch.sqrt(A), math.cos(w0), math.sin(w0) * 0.7071067811865476
+    sA, cw, al = torch.sqrt(A), math.cos(w0), math.sin(w0) * _INV_SQRT2
     a0 = (A + 1.0) + (A - 1.0) * cw + 2.0 * sA * al
     return (
         (A * ((A + 1.0) - (A - 1.0) * cw + 2.0 * sA * al)) / a0,
@@ -167,7 +172,7 @@ def rbj_highshelf_coeffs(
         torch.pow(10.0, gain_db / 40.0),
         2.0 * math.pi * min(float(fc), 0.45 * float(sr)) / float(sr),
     )
-    sA, cw, al = torch.sqrt(A), math.cos(w0), math.sin(w0) * 0.7071067811865476
+    sA, cw, al = torch.sqrt(A), math.cos(w0), math.sin(w0) * _INV_SQRT2
     a0 = (A + 1.0) - (A - 1.0) * cw + 2.0 * sA * al
     return (
         (A * ((A + 1.0) + (A - 1.0) * cw + 2.0 * sA * al)) / a0,
@@ -326,10 +331,50 @@ def master_svf_10band_response(
     return (hmr, hmi), (hsr, hsi)
 
 
+def analog_biquad_freqz(
+    bs2: float | torch.Tensor,
+    bs1: float | torch.Tensor,
+    bs0: float | torch.Tensor,
+    as2: float | torch.Tensor,
+    as1: float | torch.Tensor,
+    as0: float | torch.Tensor,
+    sr: float,
+    n_fft: int,
+    device: torch.device,
+) -> torch.Tensor:
+    """Bilinear-transformed continuous-time 1st/2nd-order rational frequency response."""
+    c_dtype = torch.float32 if device.type == "mps" else torch.float64
+    b2_s, b1_s, b0_s, a2_s, a1_s, a0_s = (
+        torch.as_tensor(v, dtype=c_dtype, device=device) for v in (bs2, bs1, bs0, as2, as1, as0)
+    )
+    k = 2.0 * max(float(sr), 8000.0)
+    is_1st = bool(
+        float(torch.max(torch.abs(a2_s)).detach().item()) < 1e-24
+        and float(torch.max(torch.abs(b2_s)).detach().item()) < 1e-24
+    )
+    if is_1st:
+        a0 = a1_s * k + a0_s
+        b0 = ((b1_s * k + b0_s) / a0).to(torch.float32)
+        b1 = ((b0_s - b1_s * k) / a0).to(torch.float32)
+        b2 = torch.zeros_like(b0)
+        a1 = ((a0_s - a1_s * k) / a0).to(torch.float32)
+        a2 = torch.zeros_like(b0)
+    else:
+        k2 = k * k
+        a0 = a2_s * k2 + a1_s * k + a0_s
+        b0 = ((b2_s * k2 + b1_s * k + b0_s) / a0).to(torch.float32)
+        b1 = (2.0 * (b0_s - b2_s * k2) / a0).to(torch.float32)
+        b2 = ((b2_s * k2 - b1_s * k + b0_s) / a0).to(torch.float32)
+        a1 = (2.0 * (a0_s - a2_s * k2) / a0).to(torch.float32)
+        a2 = ((a2_s * k2 - a1_s * k + a0_s) / a0).to(torch.float32)
+    return fft_biquad_freqz(b0, b1, b2, a1, a2, n_fft, device)
+
+
 __all__ = [
     "SVF_BAND_FREQS_HZ",
     "SVF_BAND_MAX_DB",
     "SVF_BAND_QS",
+    "analog_biquad_freqz",
     "cytomic_ap2_freqz",
     "cytomic_bp_freqz",
     "cytomic_elliptical_lr4_ap2",

@@ -87,12 +87,12 @@ def _count_silent_broad_excepts(root: Path) -> int:
 def test_architecture_and_compiler_invariants() -> None:
     load_all_plugins()
     names = dg.list_plugins()
-    assert len(names) == 30, f"Expected 30 plugins, got {len(names)}: {names}"
+    assert len(names) == 60, f"Expected 60 plugins, got {len(names)}: {names}"
     assert set(names) == set(PLUGIN_CONFIGS), "PLUGIN_CONFIGS keys != PLUGIN_REGISTRY keys"
     for nm in names:
         assert f"alchemist/{nm}" in dps.DSP_PLUGIN_SPECS, f"Missing DSP_PLUGIN_SPECS entry for {nm}"
 
-    assert len(dg.list_ops()) == 38, f"Expected 38 ops, got {len(dg.list_ops())}"
+    assert len(dg.list_ops()) == 51, f"Expected 51 ops, got {len(dg.list_ops())}"
     for op_name, handler in dg.OP_REGISTRY.items():
         assert isinstance(handler, dg.OpHandler), f"{op_name} does not satisfy OpHandler protocol"
 
@@ -196,7 +196,7 @@ def test_architecture_and_compiler_invariants() -> None:
 
 
 def test_ssot_spec_helpers_and_dead_fx() -> None:
-    assert len(dps.DSP_PLUGIN_SPECS) == 30
+    assert len(dps.DSP_PLUGIN_SPECS) == 60
     assert dps.slider_idx0("alchemist/adaptive_dual_limiter", "input_drive_db") == 0
     assert dps.slider_idx0("alchemist/adaptive_dual_limiter", "ms_link_pct") == 9
     op = {

@@ -103,6 +103,22 @@ class CompiledDspModule(BoundedParamModule):
         eff_eps = float(graph.u_eps if u_eps is None else u_eps)
         self._init_rails(active_rails, torch.device(device), u_eps=eff_eps)
         self._static_H_cache: dict[tuple[str, int, str], torch.Tensor] = {}
+        self._supports_batched_params: bool = self._check_batched_support(graph)
+
+    @staticmethod
+    def _check_batched_support(graph: DspGraph) -> bool:
+        def _nodes_ok(nodes: Sequence[DspNode]) -> bool:
+            for n in nodes:
+                handler = get_op_handler(n.op)
+                if not getattr(handler, "supports_batched_params", True):
+                    return False
+                if n.op == "Oversample":
+                    sub = n.attr_dict().get("sub_nodes", ())
+                    if not _nodes_ok(sub):
+                        return False
+            return True
+
+        return _nodes_ok(graph.nodes)
 
     def _assemble_params(
         self,
@@ -196,6 +212,28 @@ class CompiledDspModule(BoundedParamModule):
         bs, _c, n_samps = x3.shape
         dev = x3.device
         params = self._assemble_params(dev, param_overrides, flat_bs=int(bs), b_sz=b_sz, s_sz=s_sz)
+        has_batched_ov = bool(
+            param_overrides
+            and bs > 1
+            and any(params[k].ndim >= 1 and params[k].shape[0] == bs for k in param_overrides)
+        )
+        if has_batched_ov and not self._supports_batched_params:
+            ys: list[torch.Tensor] = []
+            for i in range(int(bs)):
+                ov_i = {
+                    k: (
+                        params[k][i].reshape(())
+                        if params[k].ndim >= 1 and params[k].shape[0] == bs
+                        else params[k].reshape(())
+                    )
+                    for k in (param_overrides or ())
+                }
+                ki = key3[i : i + 1] if key3 is not None else None
+                ys.append(self.forward(x3[i : i + 1], key=ki, param_overrides=ov_i))
+            y_out = torch.cat(ys, dim=0)
+            if b_sz is not None and s_sz is not None:
+                return y_out.reshape(b_sz, s_sz, c_sz, n_samps)
+            return y_out
         ov_tensors = {k: params[k] for k in param_overrides} if param_overrides else None
         derived = self._compute_derived(params, dev)
         ctx = TorchLowerContext(
@@ -245,6 +283,10 @@ class CompiledDspModule(BoundedParamModule):
                 handler.lower_torch(node, ctx)
 
         y_out = ctx.get_sig(self.graph.output)
+        if y_out.shape != x3.shape:
+            raise RuntimeError(
+                f"{self.graph.name}: output shape {tuple(y_out.shape)} != input shape {tuple(x3.shape)}"
+            )
         if b_sz is not None and s_sz is not None:
             return y_out.reshape(b_sz, s_sz, c_sz, n_samps)
         return y_out

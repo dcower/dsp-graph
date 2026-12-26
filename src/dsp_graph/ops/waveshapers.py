@@ -113,6 +113,16 @@ class WaveshaperHandler(BaseOpHandler):
         emit_shaper_jsfx(
             node.attr("kind"), node.attr_dict(), ctx, nid=nid, pairs=pairs, env_var=env_var
         )
+        if ctx.emit_mono_fastpath and len(in_tup) == 2:
+            emit_shaper_jsfx(
+                node.attr("kind"),
+                node.attr_dict(),
+                ctx,
+                nid=nid,
+                pairs=((in_tup[0], ol, "_l"),),
+                env_var=env_var,
+                target_lines=ctx.mono_sample_lines,
+            )
         ctx.set_vars(node, out_tup)
 
 
@@ -280,6 +290,8 @@ class WaveshaperBuilderMixin(BuilderMixinBase):
         active_expr: str | None = None,
         name: str | None = None,
     ) -> Signal:
+        if x.channels != "stereo":
+            raise ValueError(f"anti_alias expects stereo signal, got {x.channels}")
         if policy not in ("none", "adaa1", "os2x"):
             raise ValueError(f"Unknown AntiAlias policy {policy!r}")
         add_pdc = 4 if policy == "os2x" else 0

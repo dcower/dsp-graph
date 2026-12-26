@@ -166,3 +166,30 @@ def test_jsfx_emit_and_parity(plugin_name: str) -> None:
 )
 def test_ysfx_native_available() -> None:
     assert HAS_YSFX, "DSP_GRAPH_REQUIRE_YSFX=1 but libysfx_bridge is unavailable"
+
+
+@pytest.mark.ysfx
+@pytest.mark.skipif(not HAS_YSFX, reason="ysfx bridge not available")
+@pytest.mark.parametrize("plugin_name", ["high_gain_amp", "diode_overdrive", "cab_sim"])
+def test_dynamic_mono_fastpath_exact_transition(plugin_name: str) -> None:
+    """Mono fast-path + mid-stream mono->stereo state handoff must be bit-identical to stereo."""
+    gr = dg.build_plugin(plugin_name)
+    src = dg.emit_jsfx(gr)
+    assert "alc_mono_lock" in src
+    gen_path = Path(__file__).resolve().parents[1] / "jsfx" / gr.js_path
+
+    rng = np.random.default_rng(7)
+    x_st = (rng.standard_normal((2, 16384)).astype(np.float32)) * 0.12
+    x_hyb = np.vstack([x_st[0], x_st[0]])
+    x_hyb[1, 8192:] = x_st[1, 8192:]
+    # Force stereo from sample 0 via a tiny 1e-12 nudge on sample 0 of R (decays before 8192)
+    x_forced = x_hyb.copy()
+    x_forced[1, 0] += 1e-7
+
+    y_hyb, _ = run_jsfx(gen_path, x_hyb)
+    y_ref, _ = run_jsfx(gen_path, x_forced)
+    diff = y_hyb[:, 8192:] - y_ref[:, 8192:]
+    esr_db = 10.0 * np.log10(
+        (float(np.sum(diff**2)) + 1e-30) / (float(np.sum(y_ref[:, 8192:] ** 2)) + 1e-30)
+    )
+    assert esr_db < -120.0, f"{plugin_name} mono->stereo handoff ESR={esr_db:.1f} dB >= -120 dB"

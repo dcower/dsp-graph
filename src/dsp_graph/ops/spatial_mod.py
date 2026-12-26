@@ -40,6 +40,8 @@ def _allpass_schroeder_freqz(
 class QuadAllPassHandler(BaseOpHandler):
     """Velvet Schroeder AP3 diffuser followed by Niemitalo 90-degree quadrature network."""
 
+    supports_batched_params = False
+
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
         sig = ctx.get_sig(node.inputs[0])
         ad = node.attr_dict()
@@ -65,7 +67,7 @@ class QuadAllPassHandler(BaseOpHandler):
         )
         m_sp = torch.fft.rfft(0.5 * (sig[:, 0] + sig[:, 1]), n=n_fft, dim=-1)
         if pure:
-            h_q = h_bp * (0.7071067811865476 * (h_a - h_b))
+            h_q = h_bp * (math.sqrt(0.5) * (h_a - h_b))
             sq = torch.fft.irfft(m_sp * h_q, n=n_fft, dim=-1)[..., :n_samps] * mix
             out = torch.stack([sq, -sq], dim=1)
         else:
@@ -130,6 +132,8 @@ class QuadAllPassHandler(BaseOpHandler):
 @register_op("DualGrainDetune")
 class DualGrainDetuneHandler(BaseOpHandler):
     """Dual-grain detuned stereo pitch shifter (linear in Torch, cubic Hermite in JSFX)."""
+
+    supports_batched_params = False
 
     def lower_torch(self, node: DspNode, ctx: TorchLowerContext) -> None:
         sig = ctx.get_sig(node.inputs[0])
@@ -245,6 +249,8 @@ class SpatialModBuilderMixin(BuilderMixinBase):
         hi_hz_pure: float = 4500.0,
         name: str | None = None,
     ) -> Signal:
+        if x.channels != "stereo":
+            raise ValueError(f"quad_allpass expects stereo signal, got {x.channels}")
         return self._add(
             "QuadAllPass",
             (x,),
@@ -272,6 +278,8 @@ class SpatialModBuilderMixin(BuilderMixinBase):
         base_r_ms: float = 17.0,
         name: str | None = None,
     ) -> Signal:
+        if x.channels != "stereo":
+            raise ValueError(f"dual_grain_detune expects stereo signal, got {x.channels}")
         return self._add(
             "DualGrainDetune",
             (x,),

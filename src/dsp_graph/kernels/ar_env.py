@@ -9,18 +9,16 @@ parallel affine scan for symmetric 1-pole smoothers.
 from __future__ import annotations
 
 import ctypes
-import hashlib
 import logging
 import math
-import os
-import subprocess
-import tempfile
 import threading
-from pathlib import Path
 
 import numpy as np
 import torch
 import torch.nn.functional as F
+
+from dsp_graph.kernels._cpp_jit import F32P as _F32P
+from dsp_graph.kernels._cpp_jit import compile_cpp_kernel
 
 _LOG = logging.getLogger(__name__)
 
@@ -113,8 +111,7 @@ void cpp_ar_env_bwd(const float* x, const float* y, const float* gy, const float
 """
 
 _INIT_LOCK = threading.Lock()
-_METAL_LIB, _METAL_TRIED, _CPP_LIB, _CPP_TRIED = None, False, None, False
-_F32P = ctypes.POINTER(ctypes.c_float)
+_METAL_LIB, _METAL_TRIED = None, False
 
 
 def _get_metal_lib():
@@ -136,51 +133,16 @@ def _get_metal_lib():
 
 
 def _get_cpp_lib():
-    global _CPP_LIB, _CPP_TRIED
-    if _CPP_TRIED:
-        return _CPP_LIB
-    with _INIT_LOCK:
-        if not _CPP_TRIED:
-            _CPP_TRIED = True
-            try:
-                cdir = (
-                    Path(
-                        os.environ.get("DSP_GRAPH_CACHE_DIR")
-                        or (Path(tempfile.gettempdir()) / "dsp_graph_cache")
-                    )
-                    / "diff_ar_ops"
-                )
-                cdir.mkdir(parents=True, exist_ok=True)
-                tag = hashlib.sha256(_CPP_SRC.encode("utf-8")).hexdigest()[:12]
-                cpp_p, so_p = cdir / f"diff_ar_{tag}.cpp", cdir / f"libdiff_ar_{tag}.so"
-                if not so_p.exists():
-                    cpp_p.write_text(_CPP_SRC, encoding="utf-8")
-                    tmp_so = cdir / f".tmp_{tag}.so"
-                    subprocess.run(
-                        [
-                            "clang++",
-                            "-O3",
-                            "-shared",
-                            "-fPIC",
-                            "-std=c++17",
-                            "-pthread",
-                            str(cpp_p),
-                            "-o",
-                            str(tmp_so),
-                        ],
-                        check=True,
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                    )
-                    tmp_so.replace(so_p)
-                lib = ctypes.CDLL(str(so_p))
-                lib.cpp_ar_env_fwd.argtypes = [_F32P] * 5 + [ctypes.c_int] * 4
-                lib.cpp_ar_env_bwd.argtypes = [_F32P] * 9 + [ctypes.c_int] * 4
-                _CPP_LIB = lib
-            except (OSError, subprocess.SubprocessError) as exc:
-                _LOG.warning("C++ AR kernel compile/load failed (%s); falling back to Torch", exc)
-                _CPP_LIB = None
-    return _CPP_LIB
+    return compile_cpp_kernel(
+        "ar_env",
+        _CPP_SRC,
+        {
+            "cpp_ar_env_fwd": [_F32P] * 5 + [ctypes.c_int] * 4,
+            "cpp_ar_env_bwd": [_F32P] * 9 + [ctypes.c_int] * 4,
+        },
+        extra_flags=("-pthread",),
+        cache_subdir="diff_ar_ops",
+    )
 
 
 class _MetalAREnvFn(torch.autograd.Function):
