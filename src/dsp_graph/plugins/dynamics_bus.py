@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from dsp_graph.builder import GraphBuilder
 from dsp_graph.core.graph import DspGraph
 from dsp_graph.core.params import (
@@ -11,9 +13,11 @@ from dsp_graph.core.params import (
     p_const,
     p_db_to_lin,
     p_max,
+    p_min,
     p_one_minus_inv,
 )
 from dsp_graph.core.registry import register_plugin
+from dsp_graph.plugins._analog_helpers import INV_SQRT2
 
 
 @register_plugin(
@@ -291,9 +295,7 @@ def build_shell_authority_bus() -> DspGraph:
 
     dm, ds = b.split_ch(b.to_ms(x0))
     dry = b.from_ms(
-        b.merge_ch(
-            dm, b.svf(ds, "hs", 5500.0, q=0.7071067811865476, gain_db=s_hi_db), channels="ms"
-        )
+        b.merge_ch(dm, b.svf(ds, "hs", 5500.0, q=INV_SQRT2, gain_db=s_hi_db), channels="ms")
     )
     dry = b.dyn_bell(dry, q_bl, fc_hz=mud_fc, q=1.0, impl="zdf", scale=mud_db, name="mud_bell")
 
@@ -393,3 +395,132 @@ def build_shell_authority_bus() -> DspGraph:
     par_g = b.gain(q_bl, wet_lin, name="par_g")
     out = b.gain(b.parallel_sum((dry, b.mod_gain(w_all, par_g)), (1.0, 1.0)), out_g)
     return b.build(out)
+
+
+@register_plugin(
+    "stomp_comp",
+    domain="dynamics",
+    summary="Stereo-linked peak-sensing stomp compressor with analog buffer EQ and linear-gain AR smoothing (pdc=0).",
+)
+def build_stomp_comp() -> DspGraph:
+    """Stereo-linked feedback linear-gain stompbox compressor (`pdc=0`).
+
+    Uses a 300 Hz high-passed stereo mean-abs sidechain driving a sample-exact
+    feedback VCA (`-8.0 dB` threshold, 1570 Hz 1-pole gain smoother) followed by
+    a continuous-time 70 Hz / 12 kHz analog output buffer filter.
+    """
+    b = GraphBuilder(
+        "stomp_comp",
+        desc="AlchemistGen Stomp Compressor (Feedback Linear-Gain VCA + Analog Buffer)",
+        comments=(
+            "Stereo-linked feedback linear-gain stomp compressor with analog buffer EQ (pdc=0).",
+            "Sample-exact feedback VCA with 300 Hz sidechain HPF and 1570 Hz gain smoother.",
+        ),
+        category="dynamics",
+        u_eps=0.001,
+    )
+    sus_db = b.param("sustain_db", "Sustain (dB)", 0.0, 36.0, 10.0, step=0.1)
+    rel_ms = b.param("release_ms", "Release (ms)", 100.0, 2500.0, 250.0, step=5.0)
+    lvl_db = b.param("level_db", "Level (dB)", -24.0, 6.0, 0.0, step=0.1)
+    att_ms = b.param("attack_ms", "Attack (ms)", 0.5, 30.0, 2.0, step=0.05)
+
+    pre_g = b.derive("pre_g", p_db_to_lin(p_clamp(sus_db, 0.0, 36.0)))
+    post_g = b.derive("post_g", p_db_to_lin(p_min(lvl_db, 6.0)))
+    rel_eff = b.derive("rel_eff", p_max(rel_ms, 100.0))
+
+    x = b.input("stereo")
+    w_det = 2.0 * math.pi * 300.0
+    x_det = b.analog_biquad(
+        x,
+        bs2=0.0,
+        bs1=1.0,
+        bs0=0.0,
+        as2=0.0,
+        as1=1.0,
+        as0=w_det,
+        name="det_hp",
+    )
+    # 10 kOhm x 10 nF RC control-voltage smoother (~1.59 kHz).
+    det_lpf_hz = 1.0 / (2.0 * math.pi * 10_000.0 * 10e-9)
+    vca = b.feedback_vca(
+        x,
+        x_det,
+        pre_g=pre_g,
+        att_ms=att_ms,
+        rel_ms=rel_eff,
+        thr=10.0 ** (-8.0 / 20.0),
+        lpf_hz=det_lpf_hz,
+        name="fb_vca",
+    )
+    w_hp = 2.0 * math.pi * 70.0
+    w_lp = 2.0 * math.pi * 12000.0
+    xf = b.analog_biquad(
+        vca,
+        bs2=0.0,
+        bs1=w_lp,
+        bs0=0.0,
+        as2=1.0,
+        as1=w_hp + w_lp,
+        as0=w_hp * w_lp,
+        name="buf_eq",
+    )
+    return b.build(b.gain(xf, post_g, name="out_lvl"))
+
+
+@register_plugin(
+    "stomp_gate",
+    domain="dynamics",
+    summary="Stereo-linked dual-threshold downward expander and noise gate pedal with smooth AR gain (pdc=0).",
+)
+def build_stomp_gate() -> DspGraph:
+    """Dual-threshold downward expander and hard noise gate stompbox (`pdc=0`)."""
+    b = GraphBuilder(
+        "stomp_gate",
+        desc="AlchemistGen Stomp Expander/Gate (Dual-Threshold Downward Expander + Hard Gate)",
+        comments=(
+            "Stereo-linked peak-sensing dual-threshold downward expander + hard noise gate (pdc=0).",
+            "Expands smoothly with (level / exp_thr)^ratio below exp_thr and mutes below gate_thr.",
+        ),
+        category="dynamics",
+        u_eps=0.001,
+    )
+    gate_thr = b.param("gate_thresh_db", "Gate Threshold (dB)", -80.0, 0.0, -60.0, step=0.5)
+    exp_thr = b.param("exp_thresh_db", "Expander Threshold (dB)", -80.0, 0.0, -48.0, step=0.5)
+    ratio = b.param("ratio", "Expander Ratio", 0.1, 1.0, 0.5, step=0.01)
+    rel_ms = b.param("release_ms", "Release (ms)", 40.0, 3000.0, 600.0, step=5.0)
+
+    # Match 10^(-2/(T*sr)) -> tau = T / ln(100)
+    rel_tau = b.derive("rel_tau", p_max(rel_ms, 40.0) / math.log(100.0))
+
+    x = b.input("stereo")
+    pk = b.env_follower(
+        x,
+        mode="max_abs",
+        hop=1,
+        att_ms=0.05,
+        rel_ms=18.0,
+        init_val=0.0,
+        name="pk_det",
+    )
+    g_tgt = b.gain_curve(
+        pk,
+        curve="exp_gate",
+        attrs={
+            "input_domain": "amp",
+            "exp_thr_db": exp_thr,
+            "gate_thr_db": gate_thr,
+            "ratio": ratio,
+        },
+        name="gate_gc",
+    )
+    g_sm = b.env_follower(
+        g_tgt,
+        mode="passthrough",
+        hop=1,
+        att_ms=0.22,
+        rel_ms=rel_tau,
+        direction=1,
+        init_val=1.0,
+        name="gain_ar",
+    )
+    return b.build(b.mod_gain(x, g_sm, name="vca"))

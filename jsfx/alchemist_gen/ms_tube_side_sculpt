@@ -43,8 +43,8 @@ function osms_os4(m_os, s_os) local(v_triode, v_s_hp1, v_s_lo, v_pentode, v_ys, 
 de_bp_m.bq_clr();
 de_env_d.det_clr();
 hi_det_l.bq_clr(); hi_det_r.bq_clr();
-EnvFollower_d.det_clr(); EnvFollower_d.env = 0.0; EnvFollower_d.sm = 0.0;
-EnvFollower_1_d.det_clr(); EnvFollower_1_d.env = 0.0; EnvFollower_1_d.sm = 0.0;
+EnvFollower_d.det_clr(); EnvFollower_d.env = (1.0 * (10.0 ^ (-10))); EnvFollower_d.sm = (1.0 * (10.0 ^ (-10)));
+EnvFollower_1_d.det_clr(); EnvFollower_1_d.env = (1.0 * (10.0 ^ (-10))); EnvFollower_1_d.sm = (1.0 * (10.0 ^ (-10)));
 coh_sm_d.det_clr(); coh_sm_d.env = 1.0; coh_sm_d.sm = 1.0;
 coh_hs_m.svf_clr();
 pre_ls_m.svf_clr();

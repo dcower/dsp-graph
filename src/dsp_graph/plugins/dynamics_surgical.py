@@ -13,6 +13,7 @@ from dsp_graph.core.params import (
     p_one_minus_inv,
 )
 from dsp_graph.core.registry import register_plugin
+from dsp_graph.plugins._analog_helpers import butterworth_q
 
 
 @register_plugin(
@@ -388,13 +389,10 @@ def build_sub_lfo_stabilizer() -> DspGraph:
     loud_g = b.derive("loud_boost_g", p_db_to_lin(loud_db))
 
     x = b.input("stereo")
+    q_bw4_a, q_bw4_b = butterworth_q(4)
     hp_byp = p_cond_lt(hpf_hz, 1.0001, 1.0, 0.0)
-    x1 = b.svf(
-        x, "hp2", p_max(10.0, hpf_hz), q=0.5411961, impl="bq", bypass_when=hp_byp, name="hpA"
-    )
-    x1 = b.svf(
-        x1, "hp2", p_max(10.0, hpf_hz), q=1.3065630, impl="bq", bypass_when=hp_byp, name="hpB"
-    )
+    x1 = b.svf(x, "hp2", p_max(10.0, hpf_hz), q=q_bw4_a, impl="bq", bypass_when=hp_byp, name="hpA")
+    x1 = b.svf(x1, "hp2", p_max(10.0, hpf_hz), q=q_bw4_b, impl="bq", bypass_when=hp_byp, name="hpB")
     x1 = b.svf(
         x1,
         "lp2",

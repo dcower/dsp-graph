@@ -29,15 +29,16 @@ pdc_top_ch = 2;
 hpA_l.bq_clr(); hpA_r.bq_clr();
 hpB_l.bq_clr(); hpB_r.bq_clr();
 lpTop_l.bq_clr(); lpTop_r.bq_clr();
-bb_rms_d.det_clr(); bb_rms_d.env = 0.0; bb_rms_d.sm = 0.0;
+bb_rms_d.det_clr(); bb_rms_d.env = (1.0 * (10.0 ^ (-10))); bb_rms_d.sm = (1.0 * (10.0 ^ (-10)));
 xo_s0_lp_l.lr4_clr(); xo_s0_hp_l.lr4_clr(); xo_s0_lp_r.lr4_clr(); xo_s0_hp_r.lr4_clr();
-p_slow_d.det_clr(); p_slow_d.env = 0.0; p_slow_d.sm = 0.0;
-hi_slow_d.det_clr(); hi_slow_d.env = 0.0; hi_slow_d.sm = 0.0;
+p_slow_d.det_clr(); p_slow_d.env = (1.0 * (10.0 ^ (-10))); p_slow_d.sm = (1.0 * (10.0 ^ (-10)));
+hi_slow_d.det_clr(); hi_slow_d.env = (1.0 * (10.0 ^ (-10))); hi_slow_d.sm = (1.0 * (10.0 ^ (-10)));
 dom_sm_d.det_clr();
-p_fast_d.det_clr(); p_fast_d.env = 0.0; p_fast_d.sm = 0.0;
-p_slow_m_d.det_clr(); p_slow_m_d.env = 0.0; p_slow_m_d.sm = 0.0;
+p_fast_d.det_clr(); p_fast_d.env = (1.0 * (10.0 ^ (-10))); p_fast_d.sm = (1.0 * (10.0 ^ (-10)));
+p_slow_m_d.det_clr(); p_slow_m_d.env = (1.0 * (10.0 ^ (-10))); p_slow_m_d.sm = (1.0 * (10.0 ^ (-10)));
 g_stab_d.det_clr(); g_stab_d.env = 1.0; g_stab_d.sm = 1.0;
 loud_sm_d.det_clr();
+alc_mono_lock = 1;
 
 function update_params() (
   sr_s = max(srate, 8000.0);
@@ -63,11 +64,11 @@ function update_params() (
   d_out_gain = (10.0 ^ (p_out_gain_db * 0.05));
   d_loud_boost_g = (10.0 ^ (p_loud_boost_db * 0.05));
   hpA_byp = (((p_hpf_hz < 1.0001) ? 1.0 : 0.0)) >= 0.5 ? 1 : 0;
-  hpA_l.bq_set_hp_q(max(10.0, p_hpf_hz), 0.5411961, sr_s);
-  hpA_r.bq_set_hp_q(max(10.0, p_hpf_hz), 0.5411961, sr_s);
+  hpA_l.bq_set_hp_q(max(10.0, p_hpf_hz), 0.5411961001, sr_s);
+  hpA_r.bq_set_hp_q(max(10.0, p_hpf_hz), 0.5411961001, sr_s);
   hpB_byp = (((p_hpf_hz < 1.0001) ? 1.0 : 0.0)) >= 0.5 ? 1 : 0;
-  hpB_l.bq_set_hp_q(max(10.0, p_hpf_hz), 1.306563, sr_s);
-  hpB_r.bq_set_hp_q(max(10.0, p_hpf_hz), 1.306563, sr_s);
+  hpB_l.bq_set_hp_q(max(10.0, p_hpf_hz), 1.3065629649, sr_s);
+  hpB_r.bq_set_hp_q(max(10.0, p_hpf_hz), 1.3065629649, sr_s);
   lpTop_byp = (((p_lpf_hz >= 21950.0) ? 1.0 : 0.0)) >= 0.5 ? 1 : 0;
   lpTop_l.bq_set_lp(min(19800.0, p_lpf_hz), sr_s);
   lpTop_r.bq_set_lp(min(19800.0, p_lpf_hz), sr_s);
@@ -96,11 +97,27 @@ update_params();
 update_params();
 
 @sample
+alc_mono_lock && (spl0 == spl1) ? (
+  in_l = spl0;
+  f_hpA_l = hpA_byp ? in_l : hpA_l.bq_proc(in_l);
+  f_hpB_l = hpB_byp ? f_hpA_l : hpB_l.bq_proc(f_hpA_l);
+  f_lpTop_l = lpTop_byp ? f_hpB_l : lpTop_l.bq_proc(f_hpB_l);
+  f_lpTop_r = f_lpTop_l;
+  env_bb_rms = bb_rms_d.ar_blk_n(0.5 * (f_lpTop_l * f_lpTop_l + f_lpTop_r * f_lpTop_r), 64, bb_rms_att, bb_rms_rel);
+  f_lpTop_r = f_lpTop_l;
+) : (
+  alc_mono_lock ? (
+    alc_mono_lock = 0;
+    hpA_r.z1 = hpA_l.z1; hpA_r.z2 = hpA_l.z2;
+    hpB_r.z1 = hpB_l.z1; hpB_r.z2 = hpB_l.z2;
+    lpTop_r.z1 = lpTop_l.z1; lpTop_r.z2 = lpTop_l.z2;
+  );
   in_l = spl0; in_r = spl1;
   hpA_byp ? (f_hpA_l = in_l; f_hpA_r = in_r;) : (f_hpA_l = hpA_l.bq_proc(in_l); f_hpA_r = hpA_r.bq_proc(in_r););
   hpB_byp ? (f_hpB_l = f_hpA_l; f_hpB_r = f_hpA_r;) : (f_hpB_l = hpB_l.bq_proc(f_hpA_l); f_hpB_r = hpB_r.bq_proc(f_hpA_r););
   lpTop_byp ? (f_lpTop_l = f_hpB_l; f_lpTop_r = f_hpB_r;) : (f_lpTop_l = lpTop_l.bq_proc(f_hpB_l); f_lpTop_r = lpTop_r.bq_proc(f_hpB_r););
   env_bb_rms = bb_rms_d.ar_blk_n(0.5 * (f_lpTop_l * f_lpTop_l + f_lpTop_r * f_lpTop_r), 64, bb_rms_att, bb_rms_rel);
+);
   // Phase-coherent 2-band LR4+AP2 split
   xo_s0_lol = xo_s0_lp_l.lr4_lp(f_lpTop_l); xo_s0_hil = xo_s0_hp_l.lr4_hp(f_lpTop_l);
   xo_s0_lor = xo_s0_lp_r.lr4_lp(f_lpTop_r); xo_s0_hir = xo_s0_hp_r.lr4_hp(f_lpTop_r);

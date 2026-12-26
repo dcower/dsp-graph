@@ -100,43 +100,43 @@ is_bypass ? (
   spl0 = byp_l[byp_ri]; spl1 = byp_r[byp_ri];
   byp_i = (byp_i + 1) & 7;
 ) : (
-  in_l = spl0; in_r = spl1;
-  f_sc_hp_l = sc_hp_l.bq_proc(in_l); f_sc_hp_r = sc_hp_r.bq_proc(in_r);
-  vca_det_pl = (f_sc_hp_l * f_sc_hp_l); vca_det_pr = (f_sc_hp_r * f_sc_hp_r); vca_det_pa = 0.5 * (vca_det_pl + vca_det_pr);
-  env_vca_det_l = vca_det_dl.ar_blk32(d_st_link * vca_det_pa + (1.0 - d_st_link) * vca_det_pl, vca_det_att, vca_det_rel);
-  env_vca_det_r = vca_det_dr.ar_blk32(d_st_link * vca_det_pa + (1.0 - d_st_link) * vca_det_pr, vca_det_att, vca_det_rel);
-  vca_gc_gr_l = min(soft_knee_gr((log(max(env_vca_det_l, 0.000000000001)) * ALC_LN10_INV_10) - p_thresh_db, d_vca_slope, p_max_gr_db), p_max_gr_db);
-  gc_vca_gc_l = exp((0.0 - vca_gc_gr_l) * ALC_LN10_20);
-  vca_gc_gr_r = min(soft_knee_gr((log(max(env_vca_det_r, 0.000000000001)) * ALC_LN10_INV_10) - p_thresh_db, d_vca_slope, p_max_gr_db), p_max_gr_db);
-  gc_vca_gc_r = exp((0.0 - vca_gc_gr_r) * ALC_LN10_20);
-  mg_vca_out_l = in_l * gc_vca_gc_l; mg_vca_out_r = in_r * gc_vca_gc_r;
-  f_ny_hp_l = ny_hp_l.bq_proc(in_l); f_ny_hp_r = ny_hp_r.bq_proc(in_r);
-  f_ny_lp_l = ny_lp_l.bq_proc(f_ny_hp_l); f_ny_lp_r = ny_lp_r.bq_proc(f_ny_hp_r);
-  ny_det_pl = (f_ny_lp_l * f_ny_lp_l); ny_det_pr = (f_ny_lp_r * f_ny_lp_r); ny_det_pa = 0.5 * (ny_det_pl + ny_det_pr);
-  env_ny_det_l = ny_det_dl.ar_blk32(d_st_link * ny_det_pa + (1.0 - d_st_link) * ny_det_pl, ny_det_att, ny_det_rel);
-  env_ny_det_r = ny_det_dr.ar_blk32(d_st_link * ny_det_pa + (1.0 - d_st_link) * ny_det_pr, ny_det_att, ny_det_rel);
-  ny_gc_gr_l = min(soft_knee_gr((log(max(env_ny_det_l, 0.000000000001)) * ALC_LN10_INV_10) - (-26.0), 0.875, 18.0), 18.0);
-  gc_ny_gc_l = exp((4.5 - ny_gc_gr_l) * ALC_LN10_20);
-  ny_gc_gr_r = min(soft_knee_gr((log(max(env_ny_det_r, 0.000000000001)) * ALC_LN10_INV_10) - (-26.0), 0.875, 18.0), 18.0);
-  gc_ny_gc_r = exp((4.5 - ny_gc_gr_r) * ALC_LN10_20);
-  mg_ny_pre_l = f_ny_lp_l * gc_ny_gc_l; mg_ny_pre_r = f_ny_lp_r * gc_ny_gc_r;
-  ws_ny_sat_l = fast_tanh(mg_ny_pre_l * 1.15) / max(1.15, 0.0001);
-  ws_ny_sat_r = fast_tanh(mg_ny_pre_r * 1.15) / max(1.15, 0.0001);
-  ps_ny_mix_l = (d_par_dry_scale) * mg_vca_out_l + (d_par_mix) * ws_ny_sat_l;
-  ps_ny_mix_r = (d_par_dry_scale) * mg_vca_out_r + (d_par_mix) * ws_ny_sat_r;
-  ((d_sat_amt > 0.0001 || d_clip_blend > 0.0001)) ? (
-    os2x_l20 = nl2x_os2x(os2x_u1la.s1_brA(ps_ny_mix_l)); os2x_l21 = nl2x_os2x(os2x_u1lb.s1_brB(ps_ny_mix_l));
-    aa_os2x_l = 0.5 * (os2x_d1la.s1_brA(os2x_l21) + os2x_d1lb.s1_brB(os2x_l20));
-    os2x_r20 = nl2x_os2x(os2x_u1ra.s1_brA(ps_ny_mix_r)); os2x_r21 = nl2x_os2x(os2x_u1rb.s1_brB(ps_ny_mix_r));
-    aa_os2x_r = 0.5 * (os2x_d1ra.s1_brA(os2x_r21) + os2x_d1rb.s1_brB(os2x_r20));
-  ) : (
-    osb_os2x_ri = (osb_os2x_i + 8 - 4) & 7;
-    aa_os2x_l = osb_os2x_l[osb_os2x_ri]; aa_os2x_r = osb_os2x_r[osb_os2x_ri];
-    osb_os2x_l[osb_os2x_i] = ps_ny_mix_l; osb_os2x_r[osb_os2x_i] = ps_ny_mix_r; osb_os2x_i = (osb_os2x_i + 1) & 7;
-  );
-  d_dc_blend > 0.0001 ? (
-    dc_dc_l_raw = dc_l.dc_proc(aa_os2x_l); dc_dc_r_raw = dc_r.dc_proc(aa_os2x_r);
-    dc_dc_l = aa_os2x_l + d_dc_blend * (dc_dc_l_raw - aa_os2x_l); dc_dc_r = aa_os2x_r + d_dc_blend * (dc_dc_r_raw - aa_os2x_r);
-  ) : (dc_dc_l = aa_os2x_l; dc_dc_r = aa_os2x_r;);
+    in_l = spl0; in_r = spl1;
+    f_sc_hp_l = sc_hp_l.bq_proc(in_l); f_sc_hp_r = sc_hp_r.bq_proc(in_r);
+    vca_det_pl = (f_sc_hp_l * f_sc_hp_l); vca_det_pr = (f_sc_hp_r * f_sc_hp_r); vca_det_pa = 0.5 * (vca_det_pl + vca_det_pr);
+    env_vca_det_l = vca_det_dl.ar_blk32(d_st_link * vca_det_pa + (1.0 - d_st_link) * vca_det_pl, vca_det_att, vca_det_rel);
+    env_vca_det_r = vca_det_dr.ar_blk32(d_st_link * vca_det_pa + (1.0 - d_st_link) * vca_det_pr, vca_det_att, vca_det_rel);
+    vca_gc_gr_l = min(soft_knee_gr((log(max(env_vca_det_l, 0.000000000001)) * ALC_LN10_INV_10) - p_thresh_db, d_vca_slope, p_max_gr_db), p_max_gr_db);
+    gc_vca_gc_l = exp((0.0 - vca_gc_gr_l) * ALC_LN10_20);
+    vca_gc_gr_r = min(soft_knee_gr((log(max(env_vca_det_r, 0.000000000001)) * ALC_LN10_INV_10) - p_thresh_db, d_vca_slope, p_max_gr_db), p_max_gr_db);
+    gc_vca_gc_r = exp((0.0 - vca_gc_gr_r) * ALC_LN10_20);
+    mg_vca_out_l = in_l * gc_vca_gc_l; mg_vca_out_r = in_r * gc_vca_gc_r;
+    f_ny_hp_l = ny_hp_l.bq_proc(in_l); f_ny_hp_r = ny_hp_r.bq_proc(in_r);
+    f_ny_lp_l = ny_lp_l.bq_proc(f_ny_hp_l); f_ny_lp_r = ny_lp_r.bq_proc(f_ny_hp_r);
+    ny_det_pl = (f_ny_lp_l * f_ny_lp_l); ny_det_pr = (f_ny_lp_r * f_ny_lp_r); ny_det_pa = 0.5 * (ny_det_pl + ny_det_pr);
+    env_ny_det_l = ny_det_dl.ar_blk32(d_st_link * ny_det_pa + (1.0 - d_st_link) * ny_det_pl, ny_det_att, ny_det_rel);
+    env_ny_det_r = ny_det_dr.ar_blk32(d_st_link * ny_det_pa + (1.0 - d_st_link) * ny_det_pr, ny_det_att, ny_det_rel);
+    ny_gc_gr_l = min(soft_knee_gr((log(max(env_ny_det_l, 0.000000000001)) * ALC_LN10_INV_10) - (-26.0), 0.875, 18.0), 18.0);
+    gc_ny_gc_l = exp((4.5 - ny_gc_gr_l) * ALC_LN10_20);
+    ny_gc_gr_r = min(soft_knee_gr((log(max(env_ny_det_r, 0.000000000001)) * ALC_LN10_INV_10) - (-26.0), 0.875, 18.0), 18.0);
+    gc_ny_gc_r = exp((4.5 - ny_gc_gr_r) * ALC_LN10_20);
+    mg_ny_pre_l = f_ny_lp_l * gc_ny_gc_l; mg_ny_pre_r = f_ny_lp_r * gc_ny_gc_r;
+    ws_ny_sat_l = fast_tanh(mg_ny_pre_l * 1.15) / max(1.15, 0.0001);
+    ws_ny_sat_r = fast_tanh(mg_ny_pre_r * 1.15) / max(1.15, 0.0001);
+    ps_ny_mix_l = (d_par_dry_scale) * mg_vca_out_l + (d_par_mix) * ws_ny_sat_l;
+    ps_ny_mix_r = (d_par_dry_scale) * mg_vca_out_r + (d_par_mix) * ws_ny_sat_r;
+    ((d_sat_amt > 0.0001 || d_clip_blend > 0.0001)) ? (
+      os2x_l20 = nl2x_os2x(os2x_u1la.s1_brA(ps_ny_mix_l)); os2x_l21 = nl2x_os2x(os2x_u1lb.s1_brB(ps_ny_mix_l));
+      aa_os2x_l = 0.5 * (os2x_d1la.s1_brA(os2x_l21) + os2x_d1lb.s1_brB(os2x_l20));
+      os2x_r20 = nl2x_os2x(os2x_u1ra.s1_brA(ps_ny_mix_r)); os2x_r21 = nl2x_os2x(os2x_u1rb.s1_brB(ps_ny_mix_r));
+      aa_os2x_r = 0.5 * (os2x_d1ra.s1_brA(os2x_r21) + os2x_d1rb.s1_brB(os2x_r20));
+    ) : (
+      osb_os2x_ri = (osb_os2x_i + 8 - 4) & 7;
+      aa_os2x_l = osb_os2x_l[osb_os2x_ri]; aa_os2x_r = osb_os2x_r[osb_os2x_ri];
+      osb_os2x_l[osb_os2x_i] = ps_ny_mix_l; osb_os2x_r[osb_os2x_i] = ps_ny_mix_r; osb_os2x_i = (osb_os2x_i + 1) & 7;
+    );
+    d_dc_blend > 0.0001 ? (
+      dc_dc_l_raw = dc_l.dc_proc(aa_os2x_l); dc_dc_r_raw = dc_r.dc_proc(aa_os2x_r);
+      dc_dc_l = aa_os2x_l + d_dc_blend * (dc_dc_l_raw - aa_os2x_l); dc_dc_r = aa_os2x_r + d_dc_blend * (dc_dc_r_raw - aa_os2x_r);
+    ) : (dc_dc_l = aa_os2x_l; dc_dc_r = aa_os2x_r;);
   spl0 = dc_dc_l; spl1 = dc_dc_r;
 );

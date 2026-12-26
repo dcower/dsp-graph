@@ -54,11 +54,12 @@ def test_plugin_torch_forward_backward(plugin_name: str) -> None:
         mod_u.zero_grad(set_to_none=True)
         yf = mod(x_t, **kw)
         yu = mod_u(x_t, **kw)
-        assert float((yf - yu).abs().max().item()) < 1e-5, f"{plugin_name}: fusion fwd mismatch"
+        tol = float(cfg.get("fusion_tol", 1e-5))
+        assert float((yf - yu).abs().max().item()) < tol, f"{plugin_name}: fusion fwd mismatch"
         yf.pow(2).mean().backward()
         yu.pow(2).mean().backward()
         grad_diff = float((mod.raw_u.grad - mod_u.raw_u.grad).abs().max().item())
-        assert grad_diff < 1e-5, f"{plugin_name}: fusion grad mismatch"
+        assert grad_diff < tol, f"{plugin_name}: fusion grad mismatch"
 
     # 4. MPS smoke forward when available
     if torch.backends.mps.is_available():

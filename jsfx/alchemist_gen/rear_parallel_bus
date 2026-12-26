@@ -61,25 +61,25 @@ update_params();
 is_bypass ? (
   spl0 = spl0; spl1 = spl1;
 ) : (
-  in_l = spl0; in_r = spl1;
-  f_wet_hp_l = wet_hp_l.bq_proc(in_l); f_wet_hp_r = wet_hp_r.bq_proc(in_r);
-  det_pl = abs(f_wet_hp_l); det_pr = abs(f_wet_hp_r); det_pa = 0.5 * (det_pl + det_pr);
-  env_det_l = det_dl.ar_blk32(0.0 * det_pa + (1.0 - 0.0) * det_pl, det_att, det_rel);
-  env_det_r = det_dr.ar_blk32(0.0 * det_pa + (1.0 - 0.0) * det_pr, det_att, det_rel);
-  fet_gc_gr_l = min(soft_knee_gr((log(max(env_det_l, 0.000000000001)) * ALC_LN10_INV_20) - p_thresh_db, d_slope, 24.0), 24.0);
-  gc_fet_gc_l = exp((0.0 - fet_gc_gr_l) * ALC_LN10_20);
-  fet_gc_gr_r = min(soft_knee_gr((log(max(env_det_r, 0.000000000001)) * ALC_LN10_INV_20) - p_thresh_db, d_slope, 24.0), 24.0);
-  gc_fet_gc_r = exp((0.0 - fet_gc_gr_r) * ALC_LN10_20);
-  mg_comp_l = f_wet_hp_l * gc_fet_gc_l; mg_comp_r = f_wet_hp_r * gc_fet_gc_r;
-  warm_c_l = max(-2.0, min(2.0, mg_comp_l));
-  ws_warm_l = warm_c_l + d_warm_k * (warm_c_l * warm_c_l) - 0.12 * d_warm_k * (warm_c_l * warm_c_l * warm_c_l);
-  warm_c_r = max(-2.0, min(2.0, mg_comp_r));
-  ws_warm_r = warm_c_r + d_warm_k * (warm_c_r * warm_c_r) - 0.12 * d_warm_k * (warm_c_r * warm_c_r * warm_c_r);
-  d_dc_blend > 0.0001 ? (
-    dc_dc_l_raw = dc_l.dc_proc(ws_warm_l); dc_dc_r_raw = dc_r.dc_proc(ws_warm_r);
-    dc_dc_l = ws_warm_l + d_dc_blend * (dc_dc_l_raw - ws_warm_l); dc_dc_r = ws_warm_r + d_dc_blend * (dc_dc_r_raw - ws_warm_r);
-  ) : (dc_dc_l = ws_warm_l; dc_dc_r = ws_warm_r;);
-  ps_mix_l = (d_dry_g) * in_l + (d_wet_g) * dc_dc_l;
-  ps_mix_r = (d_dry_g) * in_r + (d_wet_g) * dc_dc_r;
+    in_l = spl0; in_r = spl1;
+    f_wet_hp_l = wet_hp_l.bq_proc(in_l); f_wet_hp_r = wet_hp_r.bq_proc(in_r);
+    det_pl = abs(f_wet_hp_l); det_pr = abs(f_wet_hp_r); det_pa = 0.5 * (det_pl + det_pr);
+    env_det_l = det_dl.ar_blk32(0.0 * det_pa + (1.0 - 0.0) * det_pl, det_att, det_rel);
+    env_det_r = det_dr.ar_blk32(0.0 * det_pa + (1.0 - 0.0) * det_pr, det_att, det_rel);
+    fet_gc_gr_l = min(soft_knee_gr((log(max(env_det_l, 0.000000000001)) * ALC_LN10_INV_20) - p_thresh_db, d_slope, 24.0), 24.0);
+    gc_fet_gc_l = exp((0.0 - fet_gc_gr_l) * ALC_LN10_20);
+    fet_gc_gr_r = min(soft_knee_gr((log(max(env_det_r, 0.000000000001)) * ALC_LN10_INV_20) - p_thresh_db, d_slope, 24.0), 24.0);
+    gc_fet_gc_r = exp((0.0 - fet_gc_gr_r) * ALC_LN10_20);
+    mg_comp_l = f_wet_hp_l * gc_fet_gc_l; mg_comp_r = f_wet_hp_r * gc_fet_gc_r;
+    warm_c_l = max(-2.0, min(2.0, mg_comp_l));
+    ws_warm_l = warm_c_l + d_warm_k * (warm_c_l * warm_c_l) - 0.12 * d_warm_k * (warm_c_l * warm_c_l * warm_c_l);
+    warm_c_r = max(-2.0, min(2.0, mg_comp_r));
+    ws_warm_r = warm_c_r + d_warm_k * (warm_c_r * warm_c_r) - 0.12 * d_warm_k * (warm_c_r * warm_c_r * warm_c_r);
+    d_dc_blend > 0.0001 ? (
+      dc_dc_l_raw = dc_l.dc_proc(ws_warm_l); dc_dc_r_raw = dc_r.dc_proc(ws_warm_r);
+      dc_dc_l = ws_warm_l + d_dc_blend * (dc_dc_l_raw - ws_warm_l); dc_dc_r = ws_warm_r + d_dc_blend * (dc_dc_r_raw - ws_warm_r);
+    ) : (dc_dc_l = ws_warm_l; dc_dc_r = ws_warm_r;);
+    ps_mix_l = (d_dry_g) * in_l + (d_wet_g) * dc_dc_l;
+    ps_mix_r = (d_dry_g) * in_r + (d_wet_g) * dc_dc_r;
   spl0 = ps_mix_l; spl1 = ps_mix_r;
 );

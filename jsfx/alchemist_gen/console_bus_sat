@@ -25,14 +25,42 @@ pdc_bot_ch = 0;
 pdc_top_ch = 2;
 memset(0, 0.0, 16);
 byp_l = 0; byp_r = 8; byp_i = 0;
-function osfn_os(x_os) local(v_drv, v_sat, v_sat_mix, v_clip, v_trim, v_os_mix) (
+function osfn_os(x_os) local(v_drv, v_sat, _ft_u, _ft_u2, _ft_t, v_sat_mix, v_clip, v_trim, v_os_mix) (
   v_drv = x_os * d_in_drive;
-  v_sat = (fast_tanh(v_drv * d_sat_drv + d_sat_bias) - os_sat_bth) * os_sat_nrm;
+  _ft_u = v_drv * d_sat_drv + d_sat_bias; _ft_u > 3.0 ? _ft_t = 1.0 : (_ft_u < -3.0 ? _ft_t = -1.0 : (_ft_u2 = _ft_u * _ft_u; _ft_t = _ft_u * (27.0 + _ft_u2) / (27.0 + 9.0 * _ft_u2);));
+  v_sat = (_ft_t - os_sat_bth) * os_sat_nrm;
   v_sat_mix = ((1.0 - d_sat_amt)) * v_drv + (d_sat_amt) * v_sat;
   v_clip = v_sat_mix + d_clip_blend * (soft_knee_clip(v_sat_mix, d_clip_ceil, d_clip_ceil * d_knee_ratio) - v_sat_mix);
   v_trim = v_clip * d_out_trim;
   v_os_mix = (d_dry) * x_os + (d_wet) * v_trim;
   v_os_mix;
+);
+
+function ossync_os() (
+  os_u1ra.p0.x1 = os_u1la.p0.x1; os_u1ra.p0.y1 = os_u1la.p0.y1;
+  os_u1ra.p1.x1 = os_u1la.p1.x1; os_u1ra.p1.y1 = os_u1la.p1.y1;
+  os_u1ra.p2.x1 = os_u1la.p2.x1; os_u1ra.p2.y1 = os_u1la.p2.y1;
+  os_u1ra.p3.x1 = os_u1la.p3.x1; os_u1ra.p3.y1 = os_u1la.p3.y1;
+  os_u1rb.p0.x1 = os_u1lb.p0.x1; os_u1rb.p0.y1 = os_u1lb.p0.y1;
+  os_u1rb.p1.x1 = os_u1lb.p1.x1; os_u1rb.p1.y1 = os_u1lb.p1.y1;
+  os_u1rb.p2.x1 = os_u1lb.p2.x1; os_u1rb.p2.y1 = os_u1lb.p2.y1;
+  os_u1rb.p3.x1 = os_u1lb.p3.x1; os_u1rb.p3.y1 = os_u1lb.p3.y1;
+  os_d1ra.p0.x1 = os_d1la.p0.x1; os_d1ra.p0.y1 = os_d1la.p0.y1;
+  os_d1ra.p1.x1 = os_d1la.p1.x1; os_d1ra.p1.y1 = os_d1la.p1.y1;
+  os_d1ra.p2.x1 = os_d1la.p2.x1; os_d1ra.p2.y1 = os_d1la.p2.y1;
+  os_d1ra.p3.x1 = os_d1la.p3.x1; os_d1ra.p3.y1 = os_d1la.p3.y1;
+  os_d1rb.p0.x1 = os_d1lb.p0.x1; os_d1rb.p0.y1 = os_d1lb.p0.y1;
+  os_d1rb.p1.x1 = os_d1lb.p1.x1; os_d1rb.p1.y1 = os_d1lb.p1.y1;
+  os_d1rb.p2.x1 = os_d1lb.p2.x1; os_d1rb.p2.y1 = os_d1lb.p2.y1;
+  os_d1rb.p3.x1 = os_d1lb.p3.x1; os_d1rb.p3.y1 = os_d1lb.p3.y1;
+  os_u2ra.p0.x1 = os_u2la.p0.x1; os_u2ra.p0.y1 = os_u2la.p0.y1;
+  os_u2ra.p1.x1 = os_u2la.p1.x1; os_u2ra.p1.y1 = os_u2la.p1.y1;
+  os_u2rb.p0.x1 = os_u2lb.p0.x1; os_u2rb.p0.y1 = os_u2lb.p0.y1;
+  os_u2rb.p1.x1 = os_u2lb.p1.x1; os_u2rb.p1.y1 = os_u2lb.p1.y1;
+  os_d2ra.p0.x1 = os_d2la.p0.x1; os_d2ra.p0.y1 = os_d2la.p0.y1;
+  os_d2ra.p1.x1 = os_d2la.p1.x1; os_d2ra.p1.y1 = os_d2la.p1.y1;
+  os_d2rb.p0.x1 = os_d2lb.p0.x1; os_d2rb.p0.y1 = os_d2lb.p0.y1;
+  os_d2rb.p1.x1 = os_d2lb.p1.x1; os_d2rb.p1.y1 = os_d2lb.p1.y1;
 );
 
 pre_iron_l.svf_clr(); pre_iron_r.svf_clr();
@@ -46,6 +74,7 @@ hf_det_l.bq_clr(); hf_det_r.bq_clr();
 hf_env_d.det_clr();
 silk_b_l.svf_clr(); silk_b_r.svf_clr();
 silk_d_l.svf_clr(); silk_d_r.svf_clr();
+alc_mono_lock = 1;
 
 function update_params() (
   sr_s = max(srate, 8000.0);
@@ -111,44 +140,91 @@ is_bypass ? (
   spl0 = byp_l[byp_ri]; spl1 = byp_r[byp_ri];
   byp_i = (byp_i + 1) & 7;
 ) : (
-  in_l = spl0; in_r = spl1;
-  f_pre_iron_l = pre_iron_l.svf_ls(in_l); f_pre_iron_r = pre_iron_r.svf_ls(in_r);
-  os_is1x ? (
-    os_os_l = os_stL.osfn_os(f_pre_iron_l);
-    os_os_r = os_stR.osfn_os(f_pre_iron_r);
-  ) : (
-    os_l20 = os_u1la.s1_brA(f_pre_iron_l); os_l21 = os_u1lb.s1_brB(f_pre_iron_l);
-    os_r20 = os_u1ra.s1_brA(f_pre_iron_r); os_r21 = os_u1rb.s1_brB(f_pre_iron_r);
-    os_is4x ? (
-      os_l40 = os_stL.osfn_os(os_u2la.s2_brA(os_l20));
-      os_l41 = os_stL.osfn_os(os_u2lb.s2_brB(os_l20));
-      os_l42 = os_stL.osfn_os(os_u2la.s2_brA(os_l21));
-      os_l43 = os_stL.osfn_os(os_u2lb.s2_brB(os_l21));
-      os_dl0 = 0.5 * (os_d2la.s2_brA(os_l41) + os_d2lb.s2_brB(os_l40));
-      os_dl1 = 0.5 * (os_d2la.s2_brA(os_l43) + os_d2lb.s2_brB(os_l42));
-      os_os_l = 0.5 * (os_d1la.s1_brA(os_dl1) + os_d1lb.s1_brB(os_dl0));
-      os_r40 = os_stR.osfn_os(os_u2ra.s2_brA(os_r20));
-      os_r41 = os_stR.osfn_os(os_u2rb.s2_brB(os_r20));
-      os_r42 = os_stR.osfn_os(os_u2ra.s2_brA(os_r21));
-      os_r43 = os_stR.osfn_os(os_u2rb.s2_brB(os_r21));
-      os_dr0 = 0.5 * (os_d2ra.s2_brA(os_r41) + os_d2rb.s2_brB(os_r40));
-      os_dr1 = 0.5 * (os_d2ra.s2_brA(os_r43) + os_d2rb.s2_brB(os_r42));
-      os_os_r = 0.5 * (os_d1ra.s1_brA(os_dr1) + os_d1rb.s1_brB(os_dr0));
+  alc_mono_lock && (spl0 == spl1) ? (
+    in_l = spl0;
+    f_pre_iron_l = pre_iron_l.svf_ls(in_l);
+    os_is1x ? (
+      os_os_l = os_stL.osfn_os(f_pre_iron_l);
     ) : (
-      os_os_l = 0.5 * (os_d1la.s1_brA(os_stL.osfn_os(os_l21)) + os_d1lb.s1_brB(os_stL.osfn_os(os_l20)));
-      os_os_r = 0.5 * (os_d1ra.s1_brA(os_stR.osfn_os(os_r21)) + os_d1rb.s1_brB(os_stR.osfn_os(os_r20)));
+      os_is4x ? (
+        os_l20 = os_u1la.s1_brA(f_pre_iron_l); os_l21 = os_u1lb.s1_brB(f_pre_iron_l);
+        os_l40 = os_stL.osfn_os(os_u2la.s2_brA(os_l20));
+        os_l41 = os_stL.osfn_os(os_u2lb.s2_brB(os_l20));
+        os_l42 = os_stL.osfn_os(os_u2la.s2_brA(os_l21));
+        os_l43 = os_stL.osfn_os(os_u2lb.s2_brB(os_l21));
+        os_dl0 = 0.5 * (os_d2la.s2_brA(os_l41) + os_d2lb.s2_brB(os_l40));
+        os_dl1 = 0.5 * (os_d2la.s2_brA(os_l43) + os_d2lb.s2_brB(os_l42));
+        os_os_l = 0.5 * (os_d1la.s1_brA(os_dl1) + os_d1lb.s1_brB(os_dl0));
+      ) : (
+        os_l20 = os_u1la.s1_brA(f_pre_iron_l); os_l21 = os_u1lb.s1_brB(f_pre_iron_l);
+        os_y20l = os_stL.osfn_os(os_l20); os_y21l = os_stL.osfn_os(os_l21);
+        os_os_l = 0.5 * (os_d1la.s1_brA(os_y21l) + os_d1lb.s1_brB(os_y20l));
+      );
     );
+    f_de_iron_l = de_iron_l.svf_ls(os_os_l);
+    dc_dc_l = d_dc_blend > 0.0001 ? (f_de_iron_l + d_dc_blend * (dc_l.dc_proc(f_de_iron_l) - f_de_iron_l)) : f_de_iron_l;
+    f_hf_det_l = hf_det_l.bq_proc(dc_dc_l);
+    f_hf_det_r = f_hf_det_l;
+    env_hf_env = hf_env_d.ar_blk32(max(abs(f_hf_det_l), abs(f_hf_det_r)), hf_env_att, hf_env_rel);
+    gc_dyn_k = max(0.0, min(1.0, (env_hf_env + (-0.05)) * 4.0));
+    f_silk_b_l = silk_b_l.svf_hs(dc_dc_l);
+    f_silk_d_l = silk_d_l.svf_hs(dc_dc_l);
+    f_silk_b_r = f_silk_b_l;
+    f_silk_d_r = f_silk_d_l;
+  ) : (
+    alc_mono_lock ? (
+      alc_mono_lock = 0;
+      pre_iron_r.ic1eq = pre_iron_l.ic1eq; pre_iron_r.ic2eq = pre_iron_l.ic2eq;
+      ossync_os();
+      de_iron_r.ic1eq = de_iron_l.ic1eq; de_iron_r.ic2eq = de_iron_l.ic2eq;
+      dc_r.x1 = dc_l.x1; dc_r.y1 = dc_l.y1;
+      hf_det_r.z1 = hf_det_l.z1; hf_det_r.z2 = hf_det_l.z2;
+      silk_b_r.ic1eq = silk_b_l.ic1eq; silk_b_r.ic2eq = silk_b_l.ic2eq;
+      silk_d_r.ic1eq = silk_d_l.ic1eq; silk_d_r.ic2eq = silk_d_l.ic2eq;
+    );
+    in_l = spl0; in_r = spl1;
+    f_pre_iron_l = pre_iron_l.svf_ls(in_l); f_pre_iron_r = pre_iron_r.svf_ls(in_r);
+    os_is1x ? (
+      os_os_l = os_stL.osfn_os(f_pre_iron_l);
+      os_os_r = os_stR.osfn_os(f_pre_iron_r);
+    ) : (
+      os_is4x ? (
+        os_l20 = os_u1la.s1_brA(f_pre_iron_l); os_l21 = os_u1lb.s1_brB(f_pre_iron_l);
+        os_l40 = os_stL.osfn_os(os_u2la.s2_brA(os_l20));
+        os_l41 = os_stL.osfn_os(os_u2lb.s2_brB(os_l20));
+        os_l42 = os_stL.osfn_os(os_u2la.s2_brA(os_l21));
+        os_l43 = os_stL.osfn_os(os_u2lb.s2_brB(os_l21));
+        os_dl0 = 0.5 * (os_d2la.s2_brA(os_l41) + os_d2lb.s2_brB(os_l40));
+        os_dl1 = 0.5 * (os_d2la.s2_brA(os_l43) + os_d2lb.s2_brB(os_l42));
+        os_os_l = 0.5 * (os_d1la.s1_brA(os_dl1) + os_d1lb.s1_brB(os_dl0));
+        os_r20 = os_u1ra.s1_brA(f_pre_iron_r); os_r21 = os_u1rb.s1_brB(f_pre_iron_r);
+        os_r40 = os_stR.osfn_os(os_u2ra.s2_brA(os_r20));
+        os_r41 = os_stR.osfn_os(os_u2rb.s2_brB(os_r20));
+        os_r42 = os_stR.osfn_os(os_u2ra.s2_brA(os_r21));
+        os_r43 = os_stR.osfn_os(os_u2rb.s2_brB(os_r21));
+        os_dr0 = 0.5 * (os_d2ra.s2_brA(os_r41) + os_d2rb.s2_brB(os_r40));
+        os_dr1 = 0.5 * (os_d2ra.s2_brA(os_r43) + os_d2rb.s2_brB(os_r42));
+        os_os_r = 0.5 * (os_d1ra.s1_brA(os_dr1) + os_d1rb.s1_brB(os_dr0));
+      ) : (
+        os_l20 = os_u1la.s1_brA(f_pre_iron_l); os_l21 = os_u1lb.s1_brB(f_pre_iron_l);
+        os_y20l = os_stL.osfn_os(os_l20); os_y21l = os_stL.osfn_os(os_l21);
+        os_os_l = 0.5 * (os_d1la.s1_brA(os_y21l) + os_d1lb.s1_brB(os_y20l));
+        os_r20 = os_u1ra.s1_brA(f_pre_iron_r); os_r21 = os_u1rb.s1_brB(f_pre_iron_r);
+        os_y20r = os_stR.osfn_os(os_r20); os_y21r = os_stR.osfn_os(os_r21);
+        os_os_r = 0.5 * (os_d1ra.s1_brA(os_y21r) + os_d1rb.s1_brB(os_y20r));
+      );
+    );
+    f_de_iron_l = de_iron_l.svf_ls(os_os_l); f_de_iron_r = de_iron_r.svf_ls(os_os_r);
+    d_dc_blend > 0.0001 ? (
+      dc_dc_l_raw = dc_l.dc_proc(f_de_iron_l); dc_dc_r_raw = dc_r.dc_proc(f_de_iron_r);
+      dc_dc_l = f_de_iron_l + d_dc_blend * (dc_dc_l_raw - f_de_iron_l); dc_dc_r = f_de_iron_r + d_dc_blend * (dc_dc_r_raw - f_de_iron_r);
+    ) : (dc_dc_l = f_de_iron_l; dc_dc_r = f_de_iron_r;);
+    f_hf_det_l = hf_det_l.bq_proc(dc_dc_l); f_hf_det_r = hf_det_r.bq_proc(dc_dc_r);
+    env_hf_env = hf_env_d.ar_blk32(max(abs(f_hf_det_l), abs(f_hf_det_r)), hf_env_att, hf_env_rel);
+    gc_dyn_k = max(0.0, min(1.0, (env_hf_env + (-0.05)) * 4.0));
+    f_silk_b_l = silk_b_l.svf_hs(dc_dc_l); f_silk_b_r = silk_b_r.svf_hs(dc_dc_r);
+    f_silk_d_l = silk_d_l.svf_hs(dc_dc_l); f_silk_d_r = silk_d_r.svf_hs(dc_dc_r);
   );
-  f_de_iron_l = de_iron_l.svf_ls(os_os_l); f_de_iron_r = de_iron_r.svf_ls(os_os_r);
-  d_dc_blend > 0.0001 ? (
-    dc_dc_l_raw = dc_l.dc_proc(f_de_iron_l); dc_dc_r_raw = dc_r.dc_proc(f_de_iron_r);
-    dc_dc_l = f_de_iron_l + d_dc_blend * (dc_dc_l_raw - f_de_iron_l); dc_dc_r = f_de_iron_r + d_dc_blend * (dc_dc_r_raw - f_de_iron_r);
-  ) : (dc_dc_l = f_de_iron_l; dc_dc_r = f_de_iron_r;);
-  f_hf_det_l = hf_det_l.bq_proc(dc_dc_l); f_hf_det_r = hf_det_r.bq_proc(dc_dc_r);
-  env_hf_env = hf_env_d.ar_blk32(max(abs(f_hf_det_l), abs(f_hf_det_r)), hf_env_att, hf_env_rel);
-  gc_dyn_k = max(0.0, min(1.0, (env_hf_env + (-0.05)) * 4.0));
-  f_silk_b_l = silk_b_l.svf_hs(dc_dc_l); f_silk_b_r = silk_b_r.svf_hs(dc_dc_r);
-  f_silk_d_l = silk_d_l.svf_hs(dc_dc_l); f_silk_d_r = silk_d_r.svf_hs(dc_dc_r);
-  cf_silk_mix_l = f_silk_b_l + gc_dyn_k * (f_silk_d_l - f_silk_b_l); cf_silk_mix_r = f_silk_b_r + gc_dyn_k * (f_silk_d_r - f_silk_b_r);
+    cf_silk_mix_l = f_silk_b_l + gc_dyn_k * (f_silk_d_l - f_silk_b_l); cf_silk_mix_r = f_silk_b_r + gc_dyn_k * (f_silk_d_r - f_silk_b_r);
   spl0 = cf_silk_mix_l; spl1 = cf_silk_mix_r;
 );

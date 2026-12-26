@@ -55,11 +55,11 @@ update_params();
 is_bypass ? (
   spl0 = spl0; spl1 = spl1;
 ) : (
-  in_l = spl0; in_r = spl1;
-  f_sc_hp_l = sc_hp_l.bq_proc(in_l); f_sc_hp_r = sc_hp_r.bq_proc(in_r);
-  f_sc_lp_l = sc_lp_l.bq_proc(f_sc_hp_l); f_sc_lp_r = sc_lp_r.bq_proc(f_sc_hp_r);
-  env_det = det_d.ar_blk16(0.5 * (f_sc_lp_l * f_sc_lp_l + f_sc_lp_r * f_sc_lp_r), det_att, det_rel);
-  gc_exp_gc = exp(-soft_knee_expand(p_thresh_db - (log(max(env_det, 0.000000000001)) * ALC_LN10_INV_10), d_slope, p_max_atten_db, 6.0) * ALC_LN10_20);
-  mg_apply_l = in_l * gc_exp_gc; mg_apply_r = in_r * gc_exp_gc;
+    in_l = spl0; in_r = spl1;
+    f_sc_hp_l = sc_hp_l.bq_proc(in_l); f_sc_hp_r = sc_hp_r.bq_proc(in_r);
+    f_sc_lp_l = sc_lp_l.bq_proc(f_sc_hp_l); f_sc_lp_r = sc_lp_r.bq_proc(f_sc_hp_r);
+    env_det = det_d.ar_blk16(0.5 * (f_sc_lp_l * f_sc_lp_l + f_sc_lp_r * f_sc_lp_r), det_att, det_rel);
+    gc_exp_gc = exp(-soft_knee_expand(p_thresh_db - (log(max(env_det, 0.000000000001)) * ALC_LN10_INV_10), d_slope, p_max_atten_db, 6.0) * ALC_LN10_20);
+    mg_apply_l = in_l * gc_exp_gc; mg_apply_r = in_r * gc_exp_gc;
   spl0 = mg_apply_l; spl1 = mg_apply_r;
 );

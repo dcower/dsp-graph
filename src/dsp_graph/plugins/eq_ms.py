@@ -5,6 +5,8 @@ from __future__ import annotations
 from dsp_graph.builder import GraphBuilder
 from dsp_graph.core.graph import DspGraph
 from dsp_graph.core.params import (
+    p_abs,
+    p_clamp,
     p_cond_ge,
     p_cond_gt,
     p_cond_lt,
@@ -12,8 +14,10 @@ from dsp_graph.core.params import (
     p_db_to_lin,
     p_max,
     p_min,
+    p_pow,
 )
 from dsp_graph.core.registry import register_plugin
+from dsp_graph.plugins._analog_helpers import INV_SQRT2
 
 
 @register_plugin(
@@ -104,7 +108,7 @@ def build_elliptical_ms_eq() -> DspGraph:
         b.svf(s_el, "bell", 240.0, q=0.85, gain_db=s_body, name="s_body"),
         "hs",
         4000.0,
-        q=0.7071067811865476,
+        q=INV_SQRT2,
         gain_db=s_air,
         name="s_air",
     )
@@ -210,7 +214,7 @@ def build_banded_ms_stage() -> DspGraph:
     s_sh = b.svf(s_base, "bell", 260.0, q=0.80, gain_db=s_lmid)
     s_sh = b.svf(s_sh, "bell", 680.0, q=0.85, gain_db=s_mid)
     s_sh = b.svf(s_sh, "bell", 2500.0, q=0.70, gain_db=s_pres)
-    s_sh = b.gain(b.svf(s_sh, "hs", 6200.0, q=0.7071067811865476, gain_db=s_air), wt_g)
+    s_sh = b.gain(b.svf(s_sh, "hs", 6200.0, q=INV_SQRT2, gain_db=s_air), wt_g)
 
     in_em = b.env_follower(
         m_out, mode="power", hop=64, att_ms=180.0, rel_ms=180.0, init_val=1e-9, name="in_em"
@@ -444,3 +448,84 @@ def build_dyn_lowmid_clarity() -> DspGraph:
 
     y = b.svf(y, "bell", 3200.0, q=0.72, gain_db=pres_db, name="pres")
     return b.build(b.wet_dry(x, y, wet))
+
+
+@register_plugin(
+    "graphic_eq_7",
+    domain="eq_ms",
+    summary=(
+        "7-band octave guitar graphic EQ pedal (100 Hz to 6.4 kHz + level, LTI-fusable, pdc=0)."
+    ),
+)
+def build_graphic_eq_7() -> DspGraph:
+    """7-band octave analog gyrator graphic EQ stompbox (`pdc=0`, 100% LTI-fusable)."""
+    g = GraphBuilder(
+        "graphic_eq_7",
+        desc="AlchemistGen 7-Band Graphic EQ Pedal (100 Hz - 6.4 kHz + Output Level)",
+        comments=(
+            "Seven-band octave analog gyrator graphic equalizer (100..3200 Hz resonant bands",
+            "plus 6400 Hz 1st-order high shelf) with output level trim (pdc=0).",
+        ),
+        category="track",
+        u_eps=0.0005,
+    )
+    g100 = g.param("band_100_db", "100 Hz (dB)", -15.0, 15.0, 0.0, step=0.1)
+    g200 = g.param("band_200_db", "200 Hz (dB)", -15.0, 15.0, 0.0, step=0.1)
+    g400 = g.param("band_400_db", "400 Hz (dB)", -15.0, 15.0, 0.0, step=0.1)
+    g800 = g.param("band_800_db", "800 Hz (dB)", -15.0, 15.0, 0.0, step=0.1)
+    g1k6 = g.param("band_1600_db", "1.6 kHz (dB)", -15.0, 15.0, 0.0, step=0.1)
+    g3k2 = g.param("band_3200_db", "3.2 kHz (dB)", -15.0, 15.0, 0.0, step=0.1)
+    g6k4 = g.param("band_6400_db", "6.4 kHz (dB)", -15.0, 15.0, 0.0, step=0.1)
+    lvl_db = g.param("level_db", "Level (dB)", -15.0, 15.0, 0.0, step=0.1)
+
+    # Standard E12 active gyrator graphic EQ network: 10k slider pot, 3.3k series, 10k input R.
+    pot_ohm = 10_000.0
+    r_ser_ohm = 3_300.0
+    r_in_ohm = 10_000.0
+    c_shelf_f = 47e-9
+    r_shelf_ohm = 8_200.0
+    r_ratio = r_ser_ohm / r_in_ohm  # 0.33
+    s2_scale = r_ratio / 10.0  # 0.033 (10x decade scaling on s^2 term)
+    s1_scale = 1.0 / r_in_ohm
+    # W-taper center-detent fader law (2% end-stop margin + sub-linear curve for fine boosts).
+    fader_span = 0.98
+    fader_exp = 0.60
+    out_g = g.derive("out_g", p_db_to_lin(lvl_db))
+    x = g.input("stereo")
+    y = x
+    for tag, gp, rbnd, c1, c2 in (
+        ("b100", g100, 100_000.0, 1.5e-6, 5.6e-8),
+        ("b200", g200, 47_000.0, 6.8e-7, 3.3e-8),
+        ("b400", g400, 100_000.0, 3.3e-7, 1.5e-8),
+        ("b800", g800, 100_000.0, 1.5e-7, 8.0e-9),
+        ("b1k6", g1k6, 82_000.0, 1.0e-7, 4.0e-9),
+        ("b3k2", g3k2, 82_000.0, 3.9e-8, 2.0e-9),
+    ):
+        d = g.derive(f"d_{tag}", p_clamp(gp / 15.0, -1.0, 1.0))
+        ad = g.derive(f"ad_{tag}", p_abs(d))
+        t = g.derive(f"t_{tag}", p_cond_lt(ad, 1e-4, 0.0, p_pow(ad * fader_span, fader_exp)))
+        u = g.derive(f"u_{tag}", p_cond_lt(d, 0.0, 0.5 - 0.5 * t, 0.5 + 0.5 * t))
+        ra = g.derive(f"ra_{tag}", u * pot_ohm)
+        rb = g.derive(f"rb_{tag}", pot_ohm - ra)
+        dr = g.derive(f"dr_{tag}", (ra - rb) * r_ser_ohm)
+        as2 = g.derive(
+            f"as2_{tag}", (c2 * c1 * s2_scale) * (rbnd * pot_ohm + (ra + r_ser_ohm) * rb)
+        )
+        as1 = g.derive(
+            f"as1_{tag}", ((ra + r_ser_ohm) * rb * c1 + (c2 + c1) * (r_ser_ohm * 1e3)) * s1_scale
+        )
+        bs2 = g.derive(f"bs2_{tag}", as2 + (c2 * c1 * s2_scale) * dr)
+        bs1 = g.derive(f"bs1_{tag}", as1 + (c1 * s1_scale) * dr)
+        y = g.analog_biquad(y, bs2=bs2, bs1=bs1, bs0=1.0, as2=as2, as1=as1, as0=1.0, name=tag)
+    d6 = g.derive("d_b6k4", p_clamp(g6k4 / 15.0, -1.0, 1.0))
+    ad6 = g.derive("ad_b6k4", p_abs(d6))
+    t6 = g.derive("t_b6k4", p_cond_lt(ad6, 1e-4, 0.0, p_pow(ad6 * fader_span, fader_exp)))
+    u6 = g.derive("u_b6k4", p_cond_lt(d6, 0.0, 0.5 - 0.5 * t6, 0.5 + 0.5 * t6))
+    ra6 = g.derive("ra_b6k4", u6 * pot_ohm)
+    rb6 = g.derive("rb_b6k4", pot_ohm - ra6)
+    as1_6 = g.derive(
+        "as1_b6k4", ((ra6 + r_ser_ohm) * rb6 * c_shelf_f + r_shelf_ohm * c_shelf_f * 1e3) * s1_scale
+    )
+    bs1_6 = g.derive("bs1_b6k4", as1_6 + (c_shelf_f * r_ratio) * (ra6 - rb6))
+    y = g.analog_biquad(y, bs2=0.0, bs1=bs1_6, bs0=1.0, as2=0.0, as1=as1_6, as0=1.0, name="b6k4")
+    return g.build(g.gain(y, out_g, name="out_lvl"))

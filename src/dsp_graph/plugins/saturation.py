@@ -11,9 +11,11 @@ from dsp_graph.core.params import (
     p_const,
     p_db_to_lin,
     p_max,
+    p_pow,
     p_select3,
 )
 from dsp_graph.core.registry import register_plugin
+from dsp_graph.plugins._analog_helpers import INV_SQRT2, log_pot_taper
 
 
 @register_plugin(
@@ -340,12 +342,10 @@ def build_ms_tube_side_sculpt() -> DspGraph:
     coh_al = b.gain_curve(
         coh_sm, curve="coh_alpha", attrs={"g_min": coh_gmin, "wet": wet}, name="coh_alpha"
     )
-    s_hs = b.svf(
-        s_de, "hs", 5800.0, q=0.7071067811865476, gain_db=-p_max(coh_tuck, 0.1), name="coh_hs"
-    )
+    s_hs = b.svf(s_de, "hs", 5800.0, q=INV_SQRT2, gain_db=-p_max(coh_tuck, 0.1), name="coh_hs")
     s_coh = b.crossfade(s_de, s_hs, coh_al, name="s_coh")
 
-    m_pre = b.svf(m_x, "ls", 140.0, q=0.7071067811865476, gain_db=iron_db, name="pre_ls")
+    m_pre = b.svf(m_x, "ls", 140.0, q=INV_SQRT2, gain_db=iron_db, name="pre_ls")
     ms_pre = b.merge_ch(m_pre, s_coh, channels="ms")
 
     def _ms_nl_sub(sb: GraphBuilder, ms_in):
@@ -382,6 +382,90 @@ def build_ms_tube_side_sculpt() -> DspGraph:
         name="os4",
     )
     om, os_ = b.split_ch(ms_os)
-    om_de = b.svf(om, "ls", 140.0, q=0.7071067811865476, gain_db=-0.92 * iron_db, name="de_ls")
+    om_de = b.svf(om, "ls", 140.0, q=INV_SQRT2, gain_db=-0.92 * iron_db, name="de_ls")
     om_dc = b.dc_block(om_de, 18.0, blend=p_cond_gt(md, 0.001, 1.0, 0.0), name="dc_m")
     return b.build(b.from_ms(b.merge_ch(om_dc, os_, channels="ms")))
+
+
+@register_plugin(
+    "diode_overdrive",
+    domain="saturation",
+    summary="2x HIIR OS symmetrical Shockley-diode overdrive with active tone stage (pdc=4).",
+)
+def build_diode_overdrive() -> DspGraph:
+    """Symmetrical Shockley-diode overdrive pedal with active tone control (`pdc=4`)."""
+    g = GraphBuilder(
+        "diode_overdrive",
+        desc="AlchemistGen Diode Overdrive (2x OS Shockley Clipper + Active Tone)",
+        comments=(
+            "Symmetrical antiparallel Shockley-diode overdrive with drive-coupled feedback LPF,",
+            "clean dry feedthrough, active RC tone biquad, and linear output level (pdc=4 @2x OS).",
+        ),
+        category="track",
+        u_eps=0.0005,
+    )
+    drive = g.param("drive", "Drive", 0.0, 10.0, 5.0, step=0.05)
+    tone = g.param("tone", "Tone", 0.0, 10.0, 5.0, step=0.05)
+    level = g.param("level", "Level", 0.0, 10.0, 5.0, step=0.05)
+
+    # Feedback network: 4.7 kOhm input, 43 kOhm + 390 kOhm log-15 drive pot, 68 pF comp cap.
+    r_in_fb_ohm = 4_700.0
+    r_fb_min_ohm = 43_000.0
+    r_fb_pot_ohm = 390_000.0
+    c_fb_f = 68e-12
+    i_sat_a = 7.4e-15
+    u_d = g.derive("u_d", p_clamp(drive * 0.1, 0.0, 1.0))
+    rf = g.derive("rf", r_fb_min_ohm + r_fb_pot_ohm * log_pot_taper(u_d, 15.0))
+    gd = g.derive("gd", rf / r_in_fb_ohm)
+    wp = g.derive("wp", 1.0 / (rf * c_fb_f))
+    k_d = g.derive("kd", rf * i_sat_a)
+
+    # Active tone network (classic 2-pole / 1-zero RC op-amp shelving/tilt biquad, E24 910 Ohm R_in).
+    tone_taper_exp = 0.16  # reverse-audio-taper potentiometer law
+    u_t = g.derive("u_t", p_cond_gt(tone, 0.0001, p_pow(tone * 0.1, tone_taper_exp), 0.0))
+    r_tone_pot_ohm = 20_000.0
+    r_tone_shunt_ohm = 220.0
+    r_tone_mid_ohm = 1_000.0
+    c_t = 0.22e-6
+    r_in = 910.0
+    ra = g.derive("ra", u_t * r_tone_pot_ohm)
+    rb = g.derive("rb", (1.0 - u_t) * r_tone_pot_ohm)
+    wab = g.derive("wab", r_tone_pot_ohm * r_tone_shunt_ohm + ra * rb)
+    t_bs1 = g.derive("t_bs1", c_t * (wab + r_tone_mid_ohm * ra))
+    t_as2 = g.derive("t_as2", r_in * c_t * c_t * wab)
+    t_as1 = g.derive("t_as1", r_tone_pot_ohm * r_in * c_t + c_t * (wab + r_in * rb))
+
+    # Linear post-stage output level (3 dB per knob unit centered at 5.0).
+    out_g = g.derive("out_g", 0.0785 * p_db_to_lin(3.0 * (level - 5.0)))
+
+    x = g.input()
+
+    def _clip_sub(sb: GraphBuilder, s_in):
+        v_in = sb.gain(s_in, 2.81, name="in_scale")
+        v1 = sb.analog_biquad(
+            v_in, bs1=1.0, bs0=0.0, as1=1.0, as0=1.0 / (4_700.0 * 47e-9), name="pre_hp"
+        )
+        v_pre = sb.analog_biquad(
+            sb.gain(v1, gd, name="drv_gain"), bs0=wp, as1=1.0, as0=wp, name="fb_lp"
+        )
+        # Silicon diode thermal voltage: n * V_T at 300 K.
+        v_d = sb.waveshaper(
+            v_pre, "shockley_diode", attrs={"k": k_d, "nvt": 1.85 * 0.02585}, name="diode"
+        )
+        return sb.parallel_sum((v1, v_d), (0.558, 1.0), name="clip_sum")
+
+    y_os = g.oversample(x, factor=2, sub_fn=_clip_sub, name="os2")
+    y_hp = g.analog_biquad(
+        y_os, bs1=1.0, bs0=0.0, as1=1.0, as0=1.0 / (100_000.0 * 150e-9), name="out_hp"
+    )
+    y_tone = g.analog_biquad(
+        y_hp,
+        bs2=0.0,
+        bs1=t_bs1,
+        bs0=r_tone_pot_ohm,
+        as2=t_as2,
+        as1=t_as1,
+        as0=r_tone_pot_ohm,
+        name="tone_bq",
+    )
+    return g.build(g.gain(y_tone, out_g, name="out_lvl"))

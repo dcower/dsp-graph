@@ -32,7 +32,7 @@ fdn2_room_l = 8192; fdn2_room_i = 0;
 fdn3_room_l = 12288; fdn3_room_i = 0;
 fapl_room_l = 16384; fapl_room_i = 0;
 fapr_room_l = 16896; fapr_room_i = 0;
-q_rms_d.det_clr(); q_rms_d.env = 0.0; q_rms_d.sm = 0.0;
+q_rms_d.det_clr(); q_rms_d.env = (1.0 * (10.0 ^ (-10))); q_rms_d.sm = (1.0 * (10.0 ^ (-10)));
 q_bl_d.det_clr();
 SVF_m.svf_clr();
 mud_bell_l.svf_clr(); mud_bell_r.svf_clr();
@@ -55,7 +55,7 @@ EnvFollower_4_d.det_clr(); EnvFollower_4_d.env = 0.0001; EnvFollower_4_d.sm = 0.
 EnvFollower_5_d.det_clr(); EnvFollower_5_d.env = 0.0001; EnvFollower_5_d.sm = 0.0001;
 EnvFollower_6_d.det_clr();
 SVF_5_l.bq_clr(); SVF_5_r.bq_clr();
-room_hpl.bq_clr(); room_hpr.bq_clr(); room_shp.bq_clr(); room_lp0 = 0.0; room_lp1 = 0.0; room_lp2 = 0.0; room_lp3 = 0.0; room_p1 = 0.0; room_p2 = 1.57079632679; room_p3 = 3.14159265359;
+room_hpl.bq_clr(); room_hpr.bq_clr(); room_shp.bq_clr(); room_lp0 = 0.0; room_lp1 = 0.0; room_lp2 = 0.0; room_lp3 = 0.0; room_p1 = 0.0; room_p2 = 0.5 * $pi; room_p3 = $pi;
 
 function update_params() (
   sr_s = max(srate, 8000.0);
@@ -199,7 +199,7 @@ update_params();
     room_rl = room_hpl.bq_proc(ps_ParallelSum_l); room_rr = room_hpr.bq_proc(ps_ParallelSum_r);
     room_av0 = -0.45 * room_rl + fapl_room_l[(fapl_room_i - room_al0) & 511]; fapl_room_l[fapl_room_i] = room_rl + 0.45 * room_av0;
     room_av1 = -0.45 * room_rr + fapr_room_l[(fapl_room_i - room_ar0) & 511]; fapr_room_l[fapl_room_i] = room_rr + 0.45 * room_av1; fapl_room_i = (fapl_room_i + 1) & 511;
-    room_p1 += room_li1; room_p1 > 6.28318530718 ? room_p1 -= 6.28318530718; room_p2 += room_li2; room_p2 > 6.28318530718 ? room_p2 -= 6.28318530718; room_p3 += room_li3; room_p3 > 6.28318530718 ? room_p3 -= 6.28318530718;
+    room_p1 += room_li1; room_p1 > 2.0 * $pi ? room_p1 -= 2.0 * $pi; room_p2 += room_li2; room_p2 > 2.0 * $pi ? room_p2 -= 2.0 * $pi; room_p3 += room_li3; room_p3 > 2.0 * $pi ? room_p3 -= 2.0 * $pi;
     room_t0 = fdn0_room_l[(fdn0_room_i - room_d0) & 4095];
     room_pf1 = fdn0_room_i - (room_d1 + sin(room_p1) * room_ld); room_i1 = floor(room_pf1); room_f1 = room_pf1 - room_i1; room_t1 = fdn1_room_l[room_i1 & 4095] * (1.0 - room_f1) + fdn1_room_l[(room_i1 + 1) & 4095] * room_f1;
     room_pf2 = fdn0_room_i - (room_d2 + sin(room_p2) * room_ld); room_i2 = floor(room_pf2); room_f2 = room_pf2 - room_i2; room_t2 = fdn2_room_l[room_i2 & 4095] * (1.0 - room_f2) + fdn2_room_l[(room_i2 + 1) & 4095] * room_f2;
