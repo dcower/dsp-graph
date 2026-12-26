@@ -74,10 +74,10 @@ function update_params() (
   d_drive_lp_rad = (6.2831853072 * (3200.0 - (1840.0 * d_drive_norm)));
   d_output_gain = (10.0 ^ (((d_level_norm - 1.0) * 30.0) * 0.05));
   d_tone_pot_ohm = ((d_tone_norm < 0.000001) ? 0.0 : (10000.0 * (max(0.0, max(0.000001, min(1.0, d_tone_norm))) ^ 0.2)));
-  d_tone_num_s2 = (((d_tone_pot_ohm * (1.8 * (10.0 ^ (-8)))) * 0.00003136) * 100000000.0);
-  d_tone_num_s1 = (((d_tone_pot_ohm * (1.8 * (10.0 ^ (-8)))) + 0.00003136) * 100000000.0);
-  pre_voicing_l.bq_set_analog(0.18, 1904.5591303123, 2411104.8767685257, 1.0, 13543.4059296256, 2971145.7089039404, sr_s); pre_voicing_r.bq_set_analog(0.18, 1904.5591303123, 2411104.8767685257, 1.0, 13543.4059296256, 2971145.7089039404, sr_s);
-  pre_hp88_l.bq_set_analog(1.0, 0.0, 0.0, 1.0, 1105.8406140636, 305720.8659281439, sr_s); pre_hp88_r.bq_set_analog(1.0, 0.0, 0.0, 1.0, 1105.8406140636, 305720.8659281439, sr_s);
+  d_tone_num_s2 = (((d_tone_pot_ohm * (1.8 * (10.0 ^ (-8)))) * 0.00003136) * (1.0 * (10.0 ^ 8)));
+  d_tone_num_s1 = (((d_tone_pot_ohm * (1.8 * (10.0 ^ (-8)))) + 0.00003136) * (1.0 * (10.0 ^ 8)));
+  pre_voicing_l.bq_set_analog(0.18, 1904.55913031, (2.4111048768 * (10.0 ^ 6)), 1.0, 13543.4059296, (2.9711457089 * (10.0 ^ 6)), sr_s); pre_voicing_r.bq_set_analog(0.18, 1904.55913031, (2.4111048768 * (10.0 ^ 6)), 1.0, 13543.4059296, (2.9711457089 * (10.0 ^ 6)), sr_s);
+  pre_hp88_l.bq_set_analog(1.0, 0.0, 0.0, 1.0, 1105.84061406, 305720.865928, sr_s); pre_hp88_r.bq_set_analog(1.0, 0.0, 0.0, 1.0, 1105.84061406, 305720.865928, sr_s);
   pre_dhp_l.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, d_drive_hp_rad, sr_s); pre_dhp_r.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, d_drive_hp_rad, sr_s);
   os2_is4x = 0;
   os2_is1x = 0;
@@ -87,8 +87,8 @@ function update_params() (
   os2_sclip_fn = max(os2_sclip_kn - os2_sclip_cn, 0.0001); os2_sclip_ifn = 1.0 / os2_sclip_fn;
   os2_sclip_xp = os2_sclip_kp + os2_sclip_fp * ($pi * 0.5);
   os2_sclip_xn = os2_sclip_kn - os2_sclip_fn * ($pi * 0.5);
-  tone_bq_l.bq_set_analog(d_tone_num_s2, d_tone_num_s1, 100000000.0, 1.12896, 40648.0, 200000000.0, sr_s); tone_bq_r.bq_set_analog(d_tone_num_s2, d_tone_num_s1, 100000000.0, 1.12896, 40648.0, 200000000.0, sr_s);
-  pk150_l.bq_set_analog(1.0, 632.8942044181, 888264.3960980421, 1.0, 376.9911184308, 888264.3960980421, sr_s); pk150_r.bq_set_analog(1.0, 632.8942044181, 888264.3960980421, 1.0, 376.9911184308, 888264.3960980421, sr_s);
+  tone_bq_l.bq_set_analog(d_tone_num_s2, d_tone_num_s1, (1.0 * (10.0 ^ 8)), 1.12896, 40648.0, (2.0 * (10.0 ^ 8)), sr_s); tone_bq_r.bq_set_analog(d_tone_num_s2, d_tone_num_s1, (1.0 * (10.0 ^ 8)), 1.12896, 40648.0, (2.0 * (10.0 ^ 8)), sr_s);
+  pk150_l.bq_set_analog(1.0, 632.894204418, 888264.396098, 1.0, 376.991118431, 888264.396098, sr_s); pk150_r.bq_set_analog(1.0, 632.894204418, 888264.396098, 1.0, 376.991118431, 888264.396098, sr_s);
   post_lp_l.bq_set_analog(0.0, 0.0, d_drive_lp_rad, 0.0, 1.0, d_drive_lp_rad, sr_s); post_lp_r.bq_set_analog(0.0, 0.0, d_drive_lp_rad, 0.0, 1.0, d_drive_lp_rad, sr_s);
   is_bypass = 0;
 );

@@ -40,7 +40,7 @@ function osclr_os2() (
 );
 
 function osupd_os2() (
-  this.pre_hp.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 4526.9352648257, os2_sr_os);
+  this.pre_hp.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 4526.93526483, os2_sr_os);
   this.fb_lp.bq_set_analog(0.0, 0.0, d_wp, 0.0, 1.0, d_wp, os2_sr_os);
 );
 
@@ -88,7 +88,7 @@ function update_params() (
   d_u_t = ((p_tone > 0.0001) ? (max(0.0, (p_tone * 0.1)) ^ 0.16) : 0.0);
   d_ra = (d_u_t * 20000.0);
   d_rb = ((1.0 - d_u_t) * 20000.0);
-  d_wab = (4400000.0 + (d_ra * d_rb));
+  d_wab = ((4.4 * (10.0 ^ 6)) + (d_ra * d_rb));
   d_t_bs1 = ((2.2 * (10.0 ^ (-7))) * (d_wab + (1000.0 * d_ra)));
   d_t_as2 = ((4.4044 * (10.0 ^ (-11))) * d_wab);
   d_t_as1 = (4.004 + ((2.2 * (10.0 ^ (-7))) * (d_wab + (910.0 * d_rb))));

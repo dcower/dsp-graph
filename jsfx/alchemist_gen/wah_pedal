@@ -46,7 +46,7 @@ function update_params() (
   d_dry_mix = (1.0 - d_wet_mix);
   d_output_gain = (10.0 ^ (p_level_db * 0.05));
   rlc_l.bq_set_analog(d_post_gain, d_num_s1, d_num_s0, 1.0, d_den_s1, d_w0_sq, sr_s); rlc_r.bq_set_analog(d_post_gain, d_num_s1, d_num_s0, 1.0, d_den_s1, d_w0_sq, sr_s);
-  ind_hp_l.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 1884.9555921539, sr_s); ind_hp_r.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 1884.9555921539, sr_s);
+  ind_hp_l.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 1884.95559215, sr_s); ind_hp_r.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 1884.95559215, sr_s);
   is_bypass = 0;
 );
 update_params();

@@ -61,8 +61,8 @@ function update_params() (
   d_w_treble = (6.2831853072 * ((d_treble_norm < 0.5) ? (250.0 / d_treble_lin) : (250.0 * d_treble_lin)));
   d_wp_treble = ((d_treble_lin < 1.0) ? (d_w_treble * d_treble_lin) : d_w_treble);
   d_wz_treble = ((d_treble_lin < 1.0) ? d_w_treble : (d_w_treble / d_treble_lin));
-  d_wp_bass = ((d_bass_lin < 1.0) ? (251.3274122872 / d_bass_lin) : 251.3274122872);
-  d_wz_bass = ((d_bass_lin < 1.0) ? 251.3274122872 : (251.3274122872 * d_bass_lin));
+  d_wp_bass = ((d_bass_lin < 1.0) ? (251.327412287 / d_bass_lin) : 251.327412287);
+  d_wz_bass = ((d_bass_lin < 1.0) ? 251.327412287 : (251.327412287 * d_bass_lin));
   d_mid_norm = max(0.0, min(1.0, (p_mid * 0.1)));
   d_mid_db = ((d_mid_norm * 30.0) - 15.0);
   d_mid_q_max = ((p_mid_freq_hz < 385.0) ? 0.833 : ((p_mid_freq_hz < 720.0) ? 1.73 : ((p_mid_freq_hz < 1260.0) ? 1.52 : ((p_mid_freq_hz < 2200.0) ? 2.38 : 1.64))));
@@ -73,8 +73,8 @@ function update_params() (
   d_mid_num_s1 = ((d_mid_db < 0.0) ? (d_w_mid / d_mid_q) : ((d_w_mid * d_mid_lin) / d_mid_q));
   d_mid_den_s1 = ((d_mid_db < 0.0) ? ((d_w_mid * d_mid_lin) / d_mid_q) : (d_w_mid / d_mid_q));
   d_uhi_num_s1 = ((p_ultra_hi < 0.5) ? 1.0 : 3.16);
-  d_ultra_lo_mid_den_s1 = ((p_ultra_lo < 0.5) ? 3490.6585039887 : 11038.4314064401);
-  d_ultra_lo_bass_num_s1 = ((p_ultra_lo < 0.5) ? 628.318530718 : 1406.6299764725);
+  d_ultra_lo_mid_den_s1 = ((p_ultra_lo < 0.5) ? 3490.65850399 : 11038.4314064);
+  d_ultra_lo_bass_num_s1 = ((p_ultra_lo < 0.5) ? 628.318530718 : 1406.62997647);
   d_bax_den_s0 = (d_wp_treble * d_wp_bass);
   d_bax_hf_gain = ((d_bax_den_s0 * d_bass_lin) / (d_wz_treble * d_wz_bass));
   d_bax_num_s1 = (d_bax_hf_gain * (d_wz_bass + d_wz_treble));
@@ -86,11 +86,11 @@ function update_params() (
   pre_clip_inv4h = 0.25 / max(pre_clip_cl - pre_clip_kn, 0.0001);
   bax_eq_l.bq_set_analog(d_bax_hf_gain, d_bax_num_s1, d_bax_num_s0, 1.0, d_bax_den_s1, d_bax_den_s0, sr_s); bax_eq_r.bq_set_analog(d_bax_hf_gain, d_bax_num_s1, d_bax_num_s0, 1.0, d_bax_den_s1, d_bax_den_s0, sr_s);
   mid_eq_l.bq_set_analog(1.0, d_mid_num_s1, d_w_mid_sq, 1.0, d_mid_den_s1, d_w_mid_sq, sr_s); mid_eq_r.bq_set_analog(1.0, d_mid_num_s1, d_w_mid_sq, 1.0, d_mid_den_s1, d_w_mid_sq, sr_s);
-  uhi_l.bq_set_analog(0.0, d_uhi_num_s1, 21362.8300444106, 0.0, 1.0, 21362.8300444106, sr_s); uhi_r.bq_set_analog(0.0, d_uhi_num_s1, 21362.8300444106, 0.0, 1.0, 21362.8300444106, sr_s);
-  ulo_mid_l.bq_set_analog(1.0, 3490.6585039887, 9869604.4010893572, 1.0, d_ultra_lo_mid_den_s1, 9869604.4010893572, sr_s); ulo_mid_r.bq_set_analog(1.0, 3490.6585039887, 9869604.4010893572, 1.0, d_ultra_lo_mid_den_s1, 9869604.4010893572, sr_s);
-  ulo_lo_l.bq_set_analog(1.0, d_ultra_lo_bass_num_s1, 63165.4681669719, 1.0, 628.318530718, 63165.4681669719, sr_s); ulo_lo_r.bq_set_analog(1.0, d_ultra_lo_bass_num_s1, 63165.4681669719, 1.0, 628.318530718, 63165.4681669719, sr_s);
-  hp36_1_l.bq_set_analog(1.0, 0.0, 0.0, 1.0, 319.8875715474, 51164.0292152472, sr_s); hp36_1_r.bq_set_analog(1.0, 0.0, 0.0, 1.0, 319.8875715474, 51164.0292152472, sr_s);
-  hp36_2_l.bq_set_analog(1.0, 0.0, 0.0, 1.0, 319.8875715474, 51164.0292152472, sr_s); hp36_2_r.bq_set_analog(1.0, 0.0, 0.0, 1.0, 319.8875715474, 51164.0292152472, sr_s);
+  uhi_l.bq_set_analog(0.0, d_uhi_num_s1, 21362.8300444, 0.0, 1.0, 21362.8300444, sr_s); uhi_r.bq_set_analog(0.0, d_uhi_num_s1, 21362.8300444, 0.0, 1.0, 21362.8300444, sr_s);
+  ulo_mid_l.bq_set_analog(1.0, 3490.65850399, (9.8696044011 * (10.0 ^ 6)), 1.0, d_ultra_lo_mid_den_s1, (9.8696044011 * (10.0 ^ 6)), sr_s); ulo_mid_r.bq_set_analog(1.0, 3490.65850399, (9.8696044011 * (10.0 ^ 6)), 1.0, d_ultra_lo_mid_den_s1, (9.8696044011 * (10.0 ^ 6)), sr_s);
+  ulo_lo_l.bq_set_analog(1.0, d_ultra_lo_bass_num_s1, 63165.468167, 1.0, 628.318530718, 63165.468167, sr_s); ulo_lo_r.bq_set_analog(1.0, d_ultra_lo_bass_num_s1, 63165.468167, 1.0, 628.318530718, 63165.468167, sr_s);
+  hp36_1_l.bq_set_analog(1.0, 0.0, 0.0, 1.0, 319.887571547, 51164.0292152, sr_s); hp36_1_r.bq_set_analog(1.0, 0.0, 0.0, 1.0, 319.887571547, 51164.0292152, sr_s);
+  hp36_2_l.bq_set_analog(1.0, 0.0, 0.0, 1.0, 319.887571547, 51164.0292152, sr_s); hp36_2_r.bq_set_analog(1.0, 0.0, 0.0, 1.0, 319.887571547, 51164.0292152, sr_s);
   pa_clip_cl = 1.0; pa_clip_kn = pa_clip_cl * 0.5;
   pa_clip_sat = 2.0 * pa_clip_cl - pa_clip_kn;
   pa_clip_inv4h = 0.25 / max(pa_clip_cl - pa_clip_kn, 0.0001);

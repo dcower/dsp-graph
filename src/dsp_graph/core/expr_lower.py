@@ -35,7 +35,7 @@ def fmt_num(x: float) -> str:
     if x == 0.0:
         return "0.0"
     ax = abs(x)
-    if ax < 1e-6 or ax >= 1e9:
+    if ax < 1e-6 or ax >= 1e6:
         m_str, e_str = f"{x:.10e}".split("e")
         m_clean = m_str.rstrip("0")
         if m_clean.endswith("."):
@@ -46,7 +46,8 @@ def fmt_num(x: float) -> str:
     elif abs(x - round(x)) <= 1e-9 and abs(round(x)) >= 1:
         s = f"{float(round(x)):.1f}"
     else:
-        s = f"{x:.10f}".rstrip("0")
+        dec = min(10, max(1, 11 - math.floor(math.log10(ax)))) if ax >= 1.0 else 10
+        s = f"{x:.{dec}f}".rstrip("0")
         if s.endswith("."):
             s += "0"
     return f"({s})" if x < 0.0 else s

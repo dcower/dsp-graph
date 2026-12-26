@@ -54,7 +54,7 @@ function update_params() (
   ap4_kr = max(0.0, min(0.95, d_res_k));
   ap4_bs2 = 1.0 + ap4_kr; ap4_bs1 = -(2.0 + ap4_kr);
   ap4_as2 = 1.0 + ap4_kr; ap4_as1 = 2.0 * (1.0 - ap4_kr); ap4_as0 = 1.0 + ap4_kr;
-  wet_lp_l.bq_set_analog(0.0, 43982.2971502571, 0.0, 1.0, 44107.9608564007, 5526978.4646100402, sr_s); wet_lp_r.bq_set_analog(0.0, 43982.2971502571, 0.0, 1.0, 44107.9608564007, 5526978.4646100402, sr_s);
+  wet_lp_l.bq_set_analog(0.0, 43982.2971503, 0.0, 1.0, 44107.9608564, (5.5269784646 * (10.0 ^ 6)), sr_s); wet_lp_r.bq_set_analog(0.0, 43982.2971503, 0.0, 1.0, 44107.9608564, (5.5269784646 * (10.0 ^ 6)), sr_s);
   is_bypass = ((p_wet_level_pct < 0.001));
 );
 update_params();

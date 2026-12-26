@@ -86,13 +86,13 @@ function osclr_os2() (
 );
 
 function osupd_os2() (
-  this.in_bp.bq_set_analog(0.0, 100000.0, 0.0, 1.0, 100133.3333333333, 13333333.3333333321, os2_sr_os);
-  this.st1.triode_set(os2_st1_vk0, 0.803, 0.013, 33000.0, 1000000.0, 0.0, 1500, 10.0, os2_sr_os);
-  this.drv_br.bq_set_analog(0.0, d_gain_hi, d_br_bs0, 0.0, 1.0, 303030.303030303, os2_sr_os);
-  this.st2.triode_set(os2_st2_vk0, 1.04, 0.016, 15000.0, 1000000.0, 0.0, 1500, 10.0, os2_sr_os);
-  this.st2_bp.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 178.5714285714, os2_sr_os);
-  this.st3.triode_set(os2_st3_vk0, 1.04, 0.036, 6200.0, 1000000.0, 0.0, 1500, 10.0, os2_sr_os);
-  this.st3_bp.bq_set_analog(0.0, 100000.0, 0.0, 1.0, 100109.8901098901, 10989010.9890109859, os2_sr_os);
+  this.in_bp.bq_set_analog(0.0, 100000.0, 0.0, 1.0, 100133.333333, (1.3333333333 * (10.0 ^ 7)), os2_sr_os);
+  this.st1.triode_set(os2_st1_vk0, 0.803, 0.013, 33000.0, (1.0 * (10.0 ^ 6)), 0.0, 1500, 10.0, os2_sr_os);
+  this.drv_br.bq_set_analog(0.0, d_gain_hi, d_br_bs0, 0.0, 1.0, 303030.30303, os2_sr_os);
+  this.st2.triode_set(os2_st2_vk0, 1.04, 0.016, 15000.0, (1.0 * (10.0 ^ 6)), 0.0, 1500, 10.0, os2_sr_os);
+  this.st2_bp.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 178.571428571, os2_sr_os);
+  this.st3.triode_set(os2_st3_vk0, 1.04, 0.036, 6200.0, (1.0 * (10.0 ^ 6)), 0.0, 1500, 10.0, os2_sr_os);
+  this.st3_bp.bq_set_analog(0.0, 100000.0, 0.0, 1.0, 100109.89011, (1.0989010989 * (10.0 ^ 7)), os2_sr_os);
 );
 
 function ossync_os2() (
@@ -150,7 +150,7 @@ function update_params() (
   d_drive_taper = (((((max(0.0, 15.0) ^ d_drive_norm) - 1.0) / 14.0) * 0.98) + 0.01);
   d_gain_lo = (0.053 + (48.9 * d_drive_taper));
   d_gain_hi = (d_gain_lo + 0.026);
-  d_br_bs0 = (d_gain_lo * 303030.303030303);
+  d_br_bs0 = (d_gain_lo * 303030.30303);
   d_bass_pot = (((((max(0.0, 30.0) ^ max(0.0, min(1.0, (p_bass * 0.1)))) - 1.0) / 29.0) * 0.98) + 0.01);
   d_mid_pot = (max(0.0, max(0.0001, min(1.0, (p_mid * 0.1)))) ^ 1.0);
   d_treble_pot = (max(0.0, max(0.0001, min(1.0, (p_treble * 0.1)))) ^ 1.0);
@@ -167,12 +167,12 @@ function update_params() (
   (56000.0) != os2_st2_rp_l || (3300.0) != os2_st2_rk_l || (300.0) != os2_st2_vb_l ? (os2_st2_rp_l = 56000.0; os2_st2_rk_l = 3300.0; os2_st2_vb_l = 300.0; os2_st2_vk0 = triode_build_lut(os2_st2_lut, os2_st2_rp_l, os2_st2_rk_l, os2_st2_vb_l, 100, 1.4, 1060, 600, 300, 1, 1););
   (100000.0) != os2_st3_rp_l || (2200.0) != os2_st3_rk_l || (300.0) != os2_st3_vb_l ? (os2_st3_rp_l = 100000.0; os2_st3_rk_l = 2200.0; os2_st3_vb_l = 300.0; os2_st3_vk0 = triode_build_lut(os2_st3_lut, os2_st3_rp_l, os2_st3_rk_l, os2_st3_vb_l, 100, 1.4, 1060, 600, 300, 1, 1););
   os2_stL.osupd_os2(); os2_stR.osupd_os2();
-  tonestack_l.fmv_set(d_bass_pot, d_mid_pot, d_treble_pot, 75000.0, 2200000.0, 33000.0, 180000.0, (6.2 * (10.0 ^ (-10))), (2.7 * (10.0 ^ (-8))), (7.5 * (10.0 ^ (-8))), sr_s);
+  tonestack_l.fmv_set(d_bass_pot, d_mid_pot, d_treble_pot, 75000.0, (2.2 * (10.0 ^ 6)), 33000.0, 180000.0, (6.2 * (10.0 ^ (-10))), (2.7 * (10.0 ^ (-8))), (7.5 * (10.0 ^ (-8))), sr_s);
   tonestack_r.b0 = tonestack_l.b0; tonestack_r.b1 = tonestack_l.b1; tonestack_r.b2 = tonestack_l.b2; tonestack_r.b3 = tonestack_l.b3;
   tonestack_r.a1 = tonestack_l.a1; tonestack_r.a2 = tonestack_l.a2; tonestack_r.a3 = tonestack_l.a3;
-  cath_ls_l.svf_set_ls(194.0913940145, 0.57, 0.45, sr_s);
-  cath_ls_r.svf_set_ls(194.0913940145, 0.57, 0.45, sr_s);
-  presence_l.bq_set_analog(0.0, d_pres_lin, 16129.0322580645, 0.0, 1.0, 16129.0322580645, sr_s); presence_r.bq_set_analog(0.0, d_pres_lin, 16129.0322580645, 0.0, 1.0, 16129.0322580645, sr_s);
+  cath_ls_l.svf_set_ls(194.091394015, 0.57, 0.45, sr_s);
+  cath_ls_r.svf_set_ls(194.091394015, 0.57, 0.45, sr_s);
+  presence_l.bq_set_analog(0.0, d_pres_lin, 16129.0322581, 0.0, 1.0, 16129.0322581, sr_s); presence_r.bq_set_analog(0.0, d_pres_lin, 16129.0322581, 0.0, 1.0, 16129.0322581, sr_s);
   pa_sag_pg = max(0.0, d_pa_gain);
   pa_sag_sk = max(0.0, 1.66);
   pa_sag_ac = 1.0 - exp(-log(100.0) / (sr_s * max(1.0, 300.0) * 0.001));

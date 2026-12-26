@@ -35,9 +35,9 @@ function update_params() (
   d_pre_g = (10.0 ^ (max(0.0, min(36.0, p_sustain_db)) * 0.05));
   d_post_g = (10.0 ^ (min(p_level_db, 6.0) * 0.05));
   d_rel_eff = max(p_release_ms, 100.0);
-  det_hp_l.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 1884.9555921539, sr_s); det_hp_r.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 1884.9555921539, sr_s);
+  det_hp_l.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 1884.95559215, sr_s); det_hp_r.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 1884.95559215, sr_s);
   fb_vca.fbvca_set(d_pre_g, p_attack_ms, d_rel_eff, 0.398107170553, 1591.54943092, sr_s);
-  buf_eq_l.bq_set_analog(0.0, 75398.223686155, 0.0, 1.0, 75838.0466576576, 33161870.7876602411, sr_s); buf_eq_r.bq_set_analog(0.0, 75398.223686155, 0.0, 1.0, 75838.0466576576, 33161870.7876602411, sr_s);
+  buf_eq_l.bq_set_analog(0.0, 75398.2236862, 0.0, 1.0, 75838.0466577, (3.3161870788 * (10.0 ^ 7)), sr_s); buf_eq_r.bq_set_analog(0.0, 75398.2236862, 0.0, 1.0, 75838.0466577, (3.3161870788 * (10.0 ^ 7)), sr_s);
   is_bypass = 0;
 );
 update_params();

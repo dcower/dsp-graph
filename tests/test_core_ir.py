@@ -270,3 +270,16 @@ def test_hygiene_and_privacy() -> None:
         str(fp) for fp in files if _STRUCTURAL_PRIVACY_RX.search(fp.read_text(encoding="utf-8"))
     ]
     assert not hits, f"privacy_hits={hits[:10]}"
+
+
+def test_fmt_num_ulp_invariance() -> None:
+    import math
+
+    from dsp_graph.core.expr_lower import fmt_num
+
+    for val in (842164322.8602101, 1326474.8315064, 12971.5144579842):
+        assert fmt_num(val) == fmt_num(math.nextafter(val, 0.0))
+        assert fmt_num(val) == fmt_num(math.nextafter(val, math.inf))
+    assert fmt_num(1.0) == "1.0"
+    assert fmt_num(48000.0) == "48000.0"
+    assert fmt_num(-2.5) == "(-2.5)"

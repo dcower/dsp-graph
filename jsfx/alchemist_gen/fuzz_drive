@@ -36,7 +36,7 @@ function osclr_os2() (
 );
 
 function osupd_os2() (
-  this.pre_bp.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 384.6153846154, os2_sr_os);
+  this.pre_bp.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 384.615384615, os2_sr_os);
   this.mid_bp.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 34.965034965, os2_sr_os);
 );
 
@@ -91,9 +91,9 @@ function update_params() (
   os2_st2_bth = fast_tanh(0.0);
   os2_st2_nrm = (-0.35);
   os2_stL.osupd_os2(); os2_stR.osupd_os2();
-  tone_lp_l.bq_set_analog(0.0, 0.0, 73313.7829912023, 0.0, 1.0, 73313.7829912023, sr_s); tone_lp_r.bq_set_analog(0.0, 0.0, 73313.7829912023, 0.0, 1.0, 73313.7829912023, sr_s);
-  tone_hp_l.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 5494.5054945055, sr_s); tone_hp_r.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 5494.5054945055, sr_s);
-  post_lp_l.bq_set_analog(0.0, 0.0, 90909.0909090909, 0.0, 1.0, 90909.0909090909, sr_s); post_lp_r.bq_set_analog(0.0, 0.0, 90909.0909090909, 0.0, 1.0, 90909.0909090909, sr_s);
+  tone_lp_l.bq_set_analog(0.0, 0.0, 73313.7829912, 0.0, 1.0, 73313.7829912, sr_s); tone_lp_r.bq_set_analog(0.0, 0.0, 73313.7829912, 0.0, 1.0, 73313.7829912, sr_s);
+  tone_hp_l.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 5494.50549451, sr_s); tone_hp_r.bq_set_analog(0.0, 1.0, 0.0, 0.0, 1.0, 5494.50549451, sr_s);
+  post_lp_l.bq_set_analog(0.0, 0.0, 90909.0909091, 0.0, 1.0, 90909.0909091, sr_s); post_lp_r.bq_set_analog(0.0, 0.0, 90909.0909091, 0.0, 1.0, 90909.0909091, sr_s);
   is_bypass = 0;
 );
 update_params();
