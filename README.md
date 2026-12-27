@@ -6,12 +6,12 @@
   <a href="https://github.com/dcower/dsp-graph/actions/workflows/ci.yml"><img src="https://github.com/dcower/dsp-graph/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white" alt="Python 3.10+">
   <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License: MIT">
-  <img src="https://img.shields.io/badge/catalog-51%20Ops%20%C2%B7%2060%20Plugins-d97706" alt="51 Ops · 60 Plugins">
+  <img src="https://img.shields.io/badge/catalog-52%20Ops%20%C2%B7%2061%20Plugins-d97706" alt="52 Ops · 61 Plugins">
 </p>
 
 Define audio DSP graphs once in Python and compile them to both differentiable PyTorch modules and REAPER JSFX plugins.
 
-`dsp-graph` is a typed DAG compiler covering **51 registered primitives** and **60 built-in studio plugins** across modular compiler passes (max 550 LOC per module). Each plugin is authored once as an immutable signal graph and lowered to two backends:
+`dsp-graph` is a typed DAG compiler covering **52 registered primitives** and **61 built-in studio plugins** across modular compiler passes. Each plugin is authored once as an immutable signal graph and lowered to two backends:
 
 1. **PyTorch (`cpu` / Apple `mps`)** — fused LTI FFT chains, batched envelope followers, Clarke-adjoint AR envelopes, ADAA1 / 2x–4x oversampling, and interior-bounded learnable parameters.
 2. **REAPER JSFX (EEL2)** — deterministic memory allocation, automatic branch PDC alignment, and strict EEL2 case-collision linting.
@@ -21,7 +21,7 @@ Define audio DSP graphs once in Python and compile them to both differentiable P
 | Repository | Role |
 | --- | --- |
 | [`dcower/mix-alchemist`](https://github.com/dcower/mix-alchemist) | Autonomous multitrack mixing engine and optimization loop |
-| **`dcower/dsp-graph`** | Dual-target DAG compiler (`PyTorch` autograd ↔ `REAPER JSFX`) with 60 built-in plugins |
+| **`dcower/dsp-graph`** | Dual-target DAG compiler (`PyTorch` autograd ↔ `REAPER JSFX`) with 61 built-in plugins |
 | [`dcower/reaper-kit`](https://github.com/dcower/reaper-kit) | Headless REAPER automation, `.rpp` graph tooling, and DSP utilities |
 | [`dcower/mix-alchemist-site`](https://github.com/dcower/mix-alchemist-site) | Showcase, interactive walkthrough, and audio comparisons |
 
@@ -92,7 +92,7 @@ uv venv && uv pip install -e ".[audio,dev]"
 - **Parallel envelope batching** — independent attack/release envelopes batch across a single kernel call on CPU and Apple `mps`, with finite outputs and gradients for `B >= 1`.
 - **Automatic branch PDC alignment** — parallel wet/dry and multiband branches compute exact delay differences and insert compensating delays automatically.
 - **EEL2 case-collision lint** — static checker rejects case-insensitive variable/function collisions before emission (EEL2 identifiers are case-insensitive).
-- **CI-verified Linux `ysfx` parity** — every push and PR builds/caches upstream Apache-2.0 [`jpcima/ysfx`](https://github.com/jpcima/ysfx) and checks real EEL2 ↔ PyTorch parity with `DSP_GRAPH_REQUIRE_YSFX=1`, plus zero drift on all 60 checked-in `.jsfx` files.
+- **CI-verified Linux `ysfx` parity** — every push and PR builds/caches upstream Apache-2.0 [`jpcima/ysfx`](https://github.com/jpcima/ysfx) and checks real EEL2 ↔ PyTorch parity with `DSP_GRAPH_REQUIRE_YSFX=1`, plus zero drift on all 61 checked-in `.jsfx` files.
 - **Physical circuit calibration** — `dsp_graph.calibration` promotes static node attributes (including inside `Oversample`) to learnable parameters, optimizes with multi-resolution STFT / Welch PSD losses, snaps resistors & capacitors to `E12`/`E24`/`E96`, and evaluates capture manifests with optional `ysfx` parity and RT throughput checks.
 - **Strict static typing** — `mypy` clean across all 101 modules under `src/dsp_graph/`, alongside `ruff` lint and non-editable wheel checks.
 
