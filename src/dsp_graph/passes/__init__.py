@@ -3,6 +3,7 @@
 from dsp_graph.passes.compose import (
     StageSpec,
     compose_graphs,
+    compose_parallel,
     freeze_graph_params,
 )
 from dsp_graph.passes.eel_allocator import (
@@ -42,6 +43,7 @@ __all__ = [
     "analyze_pdc",
     "batch_parallel_env_followers",
     "compose_graphs",
+    "compose_parallel",
     "emit_bypass_ring",
     "emit_pdc_align",
     "freeze_graph_params",

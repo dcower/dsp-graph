@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Protocol, runtime_checkable
 
 from dsp_graph.core.graph import DspGraph
@@ -76,6 +76,7 @@ class FxConverterRegistry:
         fx_list: Sequence[Mapping[str, Any]],
         *,
         name: str = "converted_chain",
+        js_path: str | None = None,
         desc: str | None = None,
         optimize: bool = True,
         sr: float = 48000.0,
@@ -113,8 +114,15 @@ class FxConverterRegistry:
 
         if len(stages) == 1:
             s0 = stages[0]
+            g0 = s0.graph
+            if name != "converted_chain" or js_path is not None:
+                g0 = replace(
+                    g0,
+                    name=name,
+                    js_path=js_path or f"alchemist_gen/{name}",
+                )
             return ConvertedChain(
-                graph=s0.graph,
+                graph=g0,
                 init_params=dict(s0.init_params),
                 stages=(s0,),
                 skipped=tuple(skipped),
@@ -123,6 +131,7 @@ class FxConverterRegistry:
         composed = compose_graphs(
             [(st.name, st.graph) for st in stages],
             name=name,
+            js_path=js_path,
             desc=desc or f"Converted FX chain ({', '.join(st.name for st in stages)})",
             optimize=optimize,
             sr=sr,

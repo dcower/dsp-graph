@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import math
+import shutil
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any, cast
 
+import numpy as np
 import torch
 import torch.nn as nn
 
+from dsp_graph.backends import emit_jsfx as emit_graph_jsfx
 from dsp_graph.backends.torch_compiler import CompiledDspModule
 from dsp_graph.convert.registry import ConvertedChain, ConvertedStage
 from dsp_graph.core.graph import DspGraph
@@ -149,3 +154,89 @@ class DspGraphTrackNode(nn.Module):
                 custom_name=custom_name or f"AlchemistGen:{self.graph.name}",
             )
         ]
+
+    def emit_jsfx(
+        self,
+        effects_dir: str | Path | None = None,
+        *,
+        sync_includes: bool = True,
+        include_src: str | Path | None = None,
+    ) -> Path:
+        """Emit this node's compiled JSFX to `effects_dir / graph.js_path` and sync runtime includes."""
+        eff_root = (
+            Path(effects_dir).expanduser().resolve()
+            if effects_dir is not None
+            else (Path.home() / "Library" / "Application Support" / "REAPER" / "Effects")
+        )
+        dst = eff_root / self.graph.js_path
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_text(emit_graph_jsfx(self.graph), encoding="utf-8")
+
+        if sync_includes:
+            candidates: list[Path] = []
+            if include_src is not None:
+                candidates.append(Path(include_src).expanduser())
+            candidates.extend(
+                [
+                    Path(__file__).resolve().parents[3]
+                    / "jsfx"
+                    / "alchemist"
+                    / "lib_core.jsfx-inc",
+                    Path.cwd() / "jsfx" / "alchemist" / "lib_core.jsfx-inc",
+                    Path.home()
+                    / "Library"
+                    / "Application Support"
+                    / "REAPER"
+                    / "Effects"
+                    / "alchemist"
+                    / "lib_core.jsfx-inc",
+                ]
+            )
+            inc_src = next((c for c in candidates if c.is_file()), None)
+            if inc_src is not None:
+                inc_dst = eff_root / "alchemist" / "lib_core.jsfx-inc"
+                inc_dst.parent.mkdir(parents=True, exist_ok=True)
+                if inc_src.resolve() != inc_dst.resolve() and (
+                    not inc_dst.is_file() or inc_dst.read_bytes() != inc_src.read_bytes()
+                ):
+                    shutil.copy2(inc_src, inc_dst)
+        return dst
+
+    def verify_jsfx_parity(
+        self,
+        audio: np.ndarray,
+        *,
+        effects_dir: str | Path | None = None,
+    ) -> dict[str, Any]:
+        """Compare PyTorch output against emitted JSFX (`ysfx`) on stereo `(N, 2)` audio."""
+        from reaper_kit.render.jsfx_host import run_jsfx
+
+        self.emit_jsfx(effects_dir=effects_dir, sync_includes=True)
+        x_np = np.asarray(audio, dtype=np.float32)
+        if x_np.ndim != 2 or x_np.shape[1] != 2:
+            raise ValueError(f"Expected stereo (N, 2) audio, got shape {x_np.shape}")
+        with torch.no_grad():
+            u_buf = cast(torch.Tensor, self.u_init)
+            x_t = torch.from_numpy(np.ascontiguousarray(x_np.T)).unsqueeze(0).to(u_buf.device)
+            y_pt = self(x_t)[0].detach().cpu().numpy().T
+        op = self.to_recipe_ops(0)[0]
+        y_js = np.asarray(
+            run_jsfx(str(op["js_path"]), list(op.get("sliders") or ()), x_np, self.sr),
+            dtype=np.float32,
+        )
+        n_f = x_np.shape[0]
+        pdc = int(self.graph.pdc_samples)
+        if 0 < pdc < n_f:
+            y_pt_c = y_pt[: n_f - pdc]
+            y_js_c = y_js[pdc:n_f]
+        else:
+            y_pt_c, y_js_c = y_pt, y_js
+        rms_pt = float(np.sqrt(np.mean(y_pt_c**2)) + 1e-12)
+        rms_js = float(np.sqrt(np.mean(y_js_c**2)) + 1e-12)
+        return {
+            "rms_pt": round(rms_pt, 6),
+            "rms_js": round(rms_js, 6),
+            "d_rms_db": round(20.0 * math.log10(rms_js / rms_pt), 4),
+            "pdc": pdc,
+            "finite": bool(np.isfinite(y_js).all()),
+        }

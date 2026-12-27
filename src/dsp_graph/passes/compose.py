@@ -278,3 +278,162 @@ def compose_graphs(
         comments=tuple(comments),
     )
     return optimize_graph(composed, sr=sr) if optimize else composed
+
+
+def _inline_branch(
+    prefix: str,
+    sub_g: DspGraph,
+    in_sig: Signal,
+    init_p: Mapping[str, float] | None,
+    params_out: list[Param],
+    derived_out: list[tuple[str, Val]],
+    nodes_out: list[DspNode],
+) -> tuple[Signal, dict[str, float]]:
+    """Inline `sub_g` under `prefix_`, wiring its `Input` node to `in_sig`."""
+    p_rename: dict[str, Val] = {}
+    renamed_init: dict[str, float] = {}
+    ip = init_p or {}
+    for p in sub_g.params:
+        nk = f"{prefix}_{p.key}"
+        val = max(float(p.lo), min(float(p.hi), float(ip.get(p.key, p.default))))
+        params_out.append(
+            Param(
+                idx=len(params_out) + 1,
+                key=nk,
+                label=f"{prefix}: {p.label}",
+                lo=p.lo,
+                hi=p.hi,
+                default=val,
+                step=p.step,
+                unit_scale=p.unit_scale,
+                torch_init=p.torch_init,
+                torch_lo=p.torch_lo,
+                torch_hi=p.torch_hi,
+                learnable=p.learnable,
+                enum_labels=p.enum_labels,
+            )
+        )
+        p_rename[p.key] = p_param(nk)
+        renamed_init[nk] = val
+
+    d_rename: dict[str, Val] = {}
+    for dk, expr in sub_g.derived:
+        ndk = f"{prefix}_{dk}"
+        derived_out.append((ndk, _rewrite_val(expr, p_rename, d_rename)))
+        d_rename[dk] = p_ref(ndk)
+
+    sig_map: dict[tuple[str, int], Signal] = {}
+    for n in sub_g.nodes:
+        if n.op == "Input":
+            sig_map[(n.id, 0)] = in_sig
+            continue
+        nid2 = f"{prefix}_{n.id}"
+        n_in = tuple(sig_map[(s.node_id, s.port)] for s in n.inputs)
+        n_out = tuple(
+            Signal(nid2, s.port, s.channels, s.pdc + in_sig.pdc, s.name) for s in n.outputs
+        )
+        for s_old, s_new in zip(n.outputs, n_out, strict=True):
+            sig_map[(s_old.node_id, s_old.port)] = s_new
+        n_attrs = _rewrite_node_attrs(n.attrs, p_rename, d_rename)
+        nodes_out.append(DspNode(nid2, n.op, n_in, n_attrs, n_out))
+
+    return sig_map[(sub_g.output.node_id, sub_g.output.port)], renamed_init
+
+
+def compose_parallel(
+    branch_a: DspGraph | None,
+    branch_b: DspGraph | None,
+    *,
+    name: str,
+    desc: str | None = None,
+    js_path: str | None = None,
+    category: str = "track",
+    xfade_default: float = 50.0,
+    level_a_db: float = 0.0,
+    level_b_db: float = 0.0,
+    init_a: Mapping[str, float] | None = None,
+    init_b: Mapping[str, float] | None = None,
+    prefix_a: str = "ra",
+    prefix_b: str = "rb",
+    optimize: bool = False,
+    sr: float = 48000.0,
+) -> tuple[DspGraph, dict[str, float]]:
+    """Compose two stereo branches in parallel using `ParallelSum` and a learnable `xfade` mix.
+
+    Either `branch_a` or `branch_b` may be `None` to act as a direct pass-through wire
+    (useful for parallel dry/wet compression, bi-amp clean/dirty splits, or dual-amp blends).
+    """
+    if branch_a is None and branch_b is None:
+        raise ValueError("compose_parallel requires at least one non-None branch")
+    if not prefix_a.isidentifier() or not prefix_b.isidentifier() or prefix_a == prefix_b:
+        raise ValueError(f"Invalid branch prefixes: {prefix_a!r}, {prefix_b!r}")
+
+    in_sig = Signal("in", 0, "stereo", 0, "in")
+    all_params: list[Param] = []
+    all_derived: list[tuple[str, Val]] = []
+    all_nodes: list[DspNode] = [DspNode("in", "Input", (), (("channels", "stereo"),), (in_sig,))]
+    init_all: dict[str, float] = {}
+
+    if branch_a is not None:
+        out_a, ia = _inline_branch(
+            prefix_a, branch_a, in_sig, init_a, all_params, all_derived, all_nodes
+        )
+        init_all.update(ia)
+    else:
+        out_a = in_sig
+
+    if branch_b is not None:
+        out_b, ib = _inline_branch(
+            prefix_b, branch_b, in_sig, init_b, all_params, all_derived, all_nodes
+        )
+        init_all.update(ib)
+    else:
+        out_b = in_sig
+
+    xf0 = max(0.0, min(100.0, float(xfade_default)))
+    all_params.append(
+        Param(
+            idx=len(all_params) + 1,
+            key="xfade",
+            label="Rail Mix (%)",
+            lo=0.0,
+            hi=100.0,
+            default=xf0,
+            step=0.1,
+        )
+    )
+    init_all["xfade"] = xf0
+    xf_p = p_param("xfade")
+    ga_base = 10.0 ** (float(level_a_db) / 20.0)
+    gb_base = 10.0 ** (float(level_b_db) / 20.0)
+    w_a = (p_const(1.0) - xf_p * p_const(0.01)) * p_const(ga_base)
+    w_b = (xf_p * p_const(0.01)) * p_const(gb_base)
+    out_sig = Signal("mix", 0, "stereo", max(out_a.pdc, out_b.pdc), "mix")
+    all_nodes.append(
+        DspNode("mix", "ParallelSum", (out_a, out_b), (("weights", (w_a, w_b)),), (out_sig,))
+    )
+
+    has_sc = bool(
+        (branch_a is not None and branch_a.has_sidechain)
+        or (branch_b is not None and branch_b.has_sidechain)
+    )
+    par_graph = DspGraph(
+        name=name,
+        desc=desc or f"Parallel dual-branch DSP Graph ({name})",
+        js_path=js_path or f"alchemist_gen/{name}",
+        category=category,
+        params=tuple(all_params),
+        derived=tuple(all_derived),
+        nodes=tuple(all_nodes),
+        output=out_sig,
+        bypass_cond=(),
+        pdc_samples=out_sig.pdc,
+        has_sidechain=has_sc,
+        comments=(
+            f"Branch A ({prefix_a}): {branch_a.name if branch_a is not None else 'pass-through'}",
+            f"Branch B ({prefix_b}): {branch_b.name if branch_b is not None else 'pass-through'}",
+        ),
+    )
+    if optimize:
+        par_graph = optimize_graph(par_graph, sr=sr)
+    return par_graph, init_all
